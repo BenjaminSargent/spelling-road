@@ -74,7 +74,7 @@ func line(key: String) -> String:
 func word_state(w: Dictionary) -> Dictionary:
 	var ws: Dictionary = data.weeks[week.id].words
 	if not ws.has(w.word):
-		ws[w.word] = {"pick": -1, "right": 0, "miss": 0, "streak": 0}
+		ws[w.word] = {"pick": -1, "right": 0, "miss": 0, "streak": 0, "warmup": ""}
 	return ws[w.word]
 
 
@@ -84,6 +84,42 @@ func week_state() -> Dictionary:
 
 static func picture_path(week_id: String, w: Dictionary, i: int) -> String:
 	return "res://weeks/%s/%s_%d.png" % [week_id, w.word.to_lower(), i]
+
+
+func helpers(w: Dictionary) -> Array:
+	return w.get("helpers", [])
+
+
+## Her warm-up spelling of a word: from this iPad, or typed in by the weekly script
+## (e.g. from a paper test). "" if she hasn't done it.
+func warmup_of(w: Dictionary) -> String:
+	var a: String = word_state(w).get("warmup", "")
+	return a if a != "" else w.get("warmup", "")
+
+
+## True once every word this week has a warm-up spelling.
+func warmed_up() -> bool:
+	for w in words():
+		if warmup_of(w) == "":
+			return false
+	return true
+
+
+## The warm-up results as text to send: one "word = what she wrote" line per word.
+func warmup_report() -> String:
+	var lines := ["Road Trip warm-up: " + week.id]
+	for w in words():
+		var a := warmup_of(w)
+		lines.append("%s = %s%s" % [w.word, a, "  (right)" if a.to_lower() == w.word.to_lower() else ""])
+	return "\n".join(lines)
+
+
+## Shares text from the iPad (the share sheet: Messages, Mail, AirDrop...), and copies it
+## too in case sharing isn't available.
+func share(text: String) -> void:
+	DisplayServer.clipboard_set(text)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("if (navigator.share) { navigator.share({text: %s}).catch(function(){}); }" % JSON.stringify(text), true)
 
 
 func picture(w: Dictionary, i: int) -> Texture2D:
@@ -106,6 +142,104 @@ static func segments(marked: String) -> Array:
 			cur += ch
 	if cur != "":
 		out.append({"text": cur, "tricky": tricky})
+	return out
+
+
+## Lines up her attempt with the real spelling (ignoring capitals) and returns one bool
+## per letter of the real word: true where she missed it, wrote another letter, or added
+## an extra letter right next to it. "surprise" vs "suprise" marks the first r.
+static func error_mask(word: String, attempt: String) -> Array:
+	var a := word.to_lower()
+	var b := attempt.to_lower().strip_edges()
+	var n := a.length()
+	var m := b.length()
+	var d: Array = []
+	for i in n + 1:
+		var row: Array = []
+		row.resize(m + 1)
+		d.append(row)
+	for i in n + 1:
+		d[i][0] = i
+	for j in m + 1:
+		d[0][j] = j
+	for i in range(1, n + 1):
+		for j in range(1, m + 1):
+			var cost := 0 if a[i - 1] == b[j - 1] else 1
+			d[i][j] = mini(mini(d[i - 1][j] + 1, d[i][j - 1] + 1), d[i - 1][j - 1] + cost)
+	var mask: Array = []
+	mask.resize(n)
+	mask.fill(false)
+	var i := n
+	var j := m
+	while i > 0 or j > 0:
+		if i > 0 and j > 0 and d[i][j] == d[i - 1][j - 1] + (0 if a[i - 1] == b[j - 1] else 1):
+			if a[i - 1] != b[j - 1]:
+				mask[i - 1] = true
+			i -= 1
+			j -= 1
+		elif i > 0 and d[i][j] == d[i - 1][j] + 1:
+			mask[i - 1] = true   # she left this letter out
+			i -= 1
+		else:
+			# She added a letter here: mark the letters on each side of it.
+			if i > 0:
+				mask[i - 1] = true
+			if i < n:
+				mask[i] = true
+			j -= 1
+	return mask
+
+
+## The word with bracketed letters from a mask: ("surprise", [f,f,t,f...]) -> "su[r]prise".
+static func mark_from_mask(word: String, mask: Array) -> String:
+	var out := ""
+	var open := false
+	for i in word.length():
+		var on: bool = i < mask.size() and mask[i]
+		if on and not open:
+			out += "["
+		elif not on and open:
+			out += "]"
+		open = on
+		out += word[i]
+	return out + ("]" if open else "")
+
+
+## How to show the word: the tricky spots from the weekly script, or else the spots she
+## missed in her warm-up test, or else plain.
+func word_marked(w: Dictionary) -> String:
+	if w.get("marked", "") != "":
+		return w.marked
+	var a := warmup_of(w)
+	if a != "" and a.to_lower() != w.word.to_lower():
+		return mark_from_mask(w.word, error_mask(w.word, a))
+	return w.word
+
+
+## A silly saying or hidden word, written in the word's own letters: "sur-PRISE" for
+## "surprise" -> "sur·[prise]" (chunks split by dots, the CAPITAL chunk highlighted, every
+## letter in the word's own case). "" if its letters aren't exactly the word's.
+static func helper_marked(word: String, show: String) -> String:
+	var letters := ""
+	for ch in show:
+		if ch.to_lower() != ch.to_upper():
+			letters += ch
+	if letters.to_lower() != word.to_lower():
+		return ""
+	var out := ""
+	var k := 0
+	var chunks := show.split("-", false)
+	for c in chunks.size():
+		var chunk: String = chunks[c]
+		var only := ""
+		for ch in chunk:
+			if ch.to_lower() != ch.to_upper():
+				only += ch
+		var loud := only.length() > 0 and only == only.to_upper() and only != word.substr(k, only.length())
+		if c > 0:
+			out += "·"
+		out += ("[" if loud else "") + word.substr(k, only.length()) + ("]" if loud else "")
+		k += only.length()
 	return out
 
 

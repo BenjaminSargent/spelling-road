@@ -34,8 +34,15 @@ func text_width() -> float:
 	var w := 0.0
 	for s in Game.segments(marked):
 		for ch in s.text:
-			w += font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + spacing * font_size
+			w += _advance(font, ch) + spacing * font_size
 	return w - spacing * font_size
+
+
+## Width of one letter; a "·" is a gap between chunks of a silly saying.
+func _advance(font: Font, ch: String) -> float:
+	if ch == "·":
+		return font_size * 0.32
+	return font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 func _draw() -> void:
@@ -48,7 +55,11 @@ func _draw() -> void:
 		var tricky: bool = s.tricky and show_tricky
 		var start_x := x
 		for ch in s.text:
-			var w := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			var w := _advance(font, ch)
+			if ch == "·":
+				draw_circle(Vector2(x + w / 2, base - font_size * 0.28), maxf(2.5, font_size * 0.06), Game.SOFT_INK)
+				x += w + spacing * font_size
+				continue
 			var lift := 0.0
 			var grow := 1.0
 			if tricky and wob:

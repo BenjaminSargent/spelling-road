@@ -1,9 +1,9 @@
-"""Makes a review page for a week (every word, its tricky letters, the 3 silly versions and
-their pictures) at build/review-<id>.html and opens it.
+"""Makes a review page for a week (every word, what she wrote in the warm-up, the letters to
+focus on, and the helpers with their pictures) at build/review-<id>.html and opens it.
 
     python3 tools/review_week.py 2026-12-holiday
 
-To change something, edit weeks/<id>/week.json (then run tools/make_voice.py), or replace
+To change something, edit weeks/<id>/week.json (then run tools/make_voice.py with ~/math-garden/build/voice-env/bin/python), or replace
 a picture file with one you like better.
 """
 import html, json, os, re, subprocess, sys
@@ -18,14 +18,21 @@ def main():
     week = json.load(open(os.path.join(folder, "week.json")))
     rows = []
     for w in week["words"]:
-        marked = re.sub(r"\[([^\]]*)\]", r'<b>\1</b>', html.escape(w["marked"]))
+        marked = re.sub(r"\[([^\]]*)\]", r'<b>\1</b>', html.escape(w.get("marked", w["word"])))
         cards = "".join(
             f'<figure><img src="file://{folder}/{w["word"].lower()}_{i}.png">'
-            f'<figcaption>{html.escape(s["show"])}<small>{html.escape(s["picture"])}</small></figcaption></figure>'
-            for i, s in enumerate(w["silly"]))
-        extra = f'<p class="m">{html.escape(w["mnemonic"])}</p>' if w.get("mnemonic") else ""
-        rows.append(f'<section><h2>{marked}</h2><p>{html.escape(w["sentence"])}'
-                    f' &nbsp; <i>decoys: {" ".join(w.get("decoys", []))}</i></p>{extra}<div>{cards}</div></section>')
+            f'<figcaption><em>{h["kind"]}</em> {html.escape(h["show"])}<small>says: {html.escape(h["say"])}</small>'
+            f'<small>{html.escape(h["picture"])}</small></figcaption></figure>'
+            for i, h in enumerate(w.get("helpers", [])))
+        warm = w.get("warmup", "")
+        if not warm:
+            note = "no warm-up yet"
+        elif warm.lower() == w["word"].lower():
+            note = "right in the warm-up"
+        else:
+            note = f"she wrote <b>{html.escape(warm)}</b>. {html.escape(w.get('why', ''))}"
+        rows.append(f'<section><h2>{marked}</h2><p class="m">{note}</p><p>{html.escape(w["sentence"])}'
+                    f' &nbsp; <i>decoys: {" ".join(w.get("decoys", []))}</i></p><div>{cards}</div></section>')
     page = f"""<!doctype html><meta charset="utf-8"><title>{html.escape(week['title'])}</title>
 <style>body{{font-family:-apple-system,sans-serif;background:#fff7e6;color:#2b2d42;margin:30px}}
 h2{{font-size:40px;letter-spacing:.12em;margin:0}} h2 b{{color:#e8590c;text-decoration:underline}}

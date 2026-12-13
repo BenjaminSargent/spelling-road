@@ -11,7 +11,7 @@ const PUMP_SCALE := 1.5
 const MAX_SPEED := 300.0
 const BURN := 0.17        # tank used per second of driving
 
-var mode := "trip"        # trip or test
+var mode := "trip"        # trip, test or warmup
 var t := 0.0
 var scroll := 0.0
 var speed := 0.0
@@ -78,7 +78,9 @@ func start(how: String) -> void:
 	fuel = 0.55
 	speed = 0.0
 	state = "drive"
-	if mode == "test":
+	if mode == "warmup":
+		Game.say(Game.line("warmup_intro"))
+	elif mode == "test":
 		Game.say(Game.line("test_intro"))
 	elif Game.week_state().trips > 0:
 		Game.say(Game.line("drive_again"))
@@ -124,8 +126,10 @@ func _process(delta: float) -> void:
 				else:
 					_arrive()
 		"filling":
-			fuel = move_toward(fuel, 1.0, delta * 0.9)
-			if fuel >= 1.0:
+			# Tests refill only partway, so the next pump comes quickly.
+			var full := 1.0 if mode == "trip" else 0.42
+			fuel = move_toward(fuel, full, delta * 0.9)
+			if fuel >= full:
 				state = "leaving"
 				Game.say(Game.line("vroom"))
 		"leaving":
@@ -148,9 +152,11 @@ func _open_pump() -> void:
 	state = "pump"
 	var w: Dictionary = queue.pop_front()
 	var st := Game.word_state(w)
-	var how := "test"
+	var how := mode
 	if mode == "trip":
-		how = "recall" if st.right > 0 and st.streak > 0 else "learn"
+		# Words she spelled right in the warm-up go straight to "from memory".
+		var warm_right: bool = Game.warmup_of(w).to_lower() == w.word.to_lower() and st.miss == 0
+		how = "recall" if (st.right > 0 and st.streak > 0) or warm_right else "learn"
 	_pump = Pump.make(w, how)
 	_pump.finished.connect(_on_pump_done.bind(w))
 	add_child(_pump)
@@ -160,8 +166,10 @@ func _on_pump_done(right: bool, attempt: String, w: Dictionary) -> void:
 	_pump.queue_free()
 	_pump = null
 	var st := Game.word_state(w)
-	if mode == "test":
+	if mode in ["test", "warmup"]:
 		results.append({"word": w.word, "attempt": attempt, "right": right})
+		if mode == "warmup":
+			st.warmup = attempt
 		done += 1
 	elif right:
 		st.right += 1
@@ -173,7 +181,7 @@ func _on_pump_done(right: bool, attempt: String, w: Dictionary) -> void:
 		# Comes back a few pumps later. (She did finish building it, so the car still goes.)
 		queue.insert(mini(3, queue.size()), w)
 	Game.save()
-	biscuit.set_for("cheer" if right or mode == "test" else "happy", t, 1.8)
+	biscuit.set_for("cheer" if right or mode != "trip" else "happy", t, 1.8)
 	state = "filling"
 
 
@@ -188,6 +196,9 @@ func _arrive() -> void:
 	if mode == "trip":
 		ws.trips += 1
 		Game.say(Game.line("arrived"))
+	elif mode == "warmup":
+		ws["warmup_time"] = Time.get_datetime_string_from_system()
+		Game.say(Game.line("warmup_done"))
 	else:
 		var right: int = results.filter(func(r): return r.right).size()
 		ws.tests.append({"right": right, "of": results.size(),
@@ -214,7 +225,10 @@ func _show_end() -> void:
 		title.text = "You made it to %s!" % Game.week.get("destination", "the end")
 	else:
 		var right: int = results.filter(func(r): return r.right).size()
-		title.text = "Practice test: %d out of %d" % [right, results.size()]
+		if mode == "warmup":
+			title.text = "Warm-up done! %d out of %d right away" % [right, results.size()]
+		else:
+			title.text = "Practice test: %d out of %d" % [right, results.size()]
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 26)
@@ -233,14 +247,22 @@ func _show_end() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
 	v.add_child(row)
-	var again := Game.button("Drive again", Game.GO, 30)
+	if mode == "warmup":
+		var send := Game.button("Send to Dad", Color("845ef7"), 30)
+		send.custom_minimum_size = Vector2(230, 72)
+		send.pressed.connect(func():
+			Game.share(Game.warmup_report())
+			send.text = "Sent / copied!")
+		row.add_child(send)
+	var again := Game.button("Let's drive!" if mode == "warmup" else "Drive again", Game.GO, 30)
 	again.custom_minimum_size = Vector2(230, 72)
 	again.pressed.connect(func(): _restart("trip"))
 	row.add_child(again)
-	var test := Game.button("Practice test", Color("f08c3a"), 30)
-	test.custom_minimum_size = Vector2(230, 72)
-	test.pressed.connect(func(): _restart("test"))
-	row.add_child(test)
+	if mode != "warmup":
+		var test := Game.button("Practice test", Color("f08c3a"), 30)
+		test.custom_minimum_size = Vector2(230, 72)
+		test.pressed.connect(func(): _restart("test"))
+		row.add_child(test)
 	var h := Game.button("Home", Game.BUTTON, 30)
 	h.custom_minimum_size = Vector2(150, 72)
 	h.pressed.connect(func(): home.emit())

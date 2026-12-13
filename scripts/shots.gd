@@ -1,7 +1,10 @@
 class_name Shots
-## Self-test: plays through a pump and a trip ending, saving a screenshot of each screen
-## to build/shots/. Never touches the real save or plays sound.
+## Self-test: plays a warm-up test (with a few made-up mistakes), then a trip with helpers,
+## saving a screenshot of each screen to build/shots/. Never touches the real save or plays
+## sound.
 ##   /Applications/Godot.app/Contents/MacOS/Godot --path ~/spelling-road -- --shots
+
+const MISTAKES := {"holiday": "holaday", "December": "desember", "sleigh": "slay"}
 
 
 static func run(main: Control) -> void:
@@ -17,72 +20,78 @@ static func run(main: Control) -> void:
 		print("shot ", name)
 	var wait := func(secs: float) -> void:
 		await tree.create_timer(secs).timeout
+	var road: Road = main.road
+
+	for pair in [["surprise", "suprise"], ["holiday", "holaday"], ["December", "desember"], ["sleigh", "slay"], ["friend", "frend"], ["candle", "candel"]]:
+		print(pair[0], " / ", pair[1], " -> ", Game.mark_from_mask(pair[0], Game.error_mask(pair[0], pair[1])))
+	print("helper: ", Game.helper_marked("surprise", "sur-PRISE"), "  ", Game.helper_marked("December", "Dec-EMBER"),
+		"  bad: '", Game.helper_marked("holiday", "HOLLY-day"), "'")
 
 	await wait.call(1.0)
-	await shot.call("1_title")
-	main._start("trip")
+	await shot.call("01_title_warmup")
+	main._start("warmup")
+	var first := true
+	while road.state != "done":
+		if road.state != "pump" or road._pump == null:
+			await tree.process_frame
+			continue
+		await wait.call(0.3)
+		var pump: Pump = road._pump
+		var word: String = pump.w.word
+		var attempt: String = MISTAKES.get(word, word.to_lower())
+		if first:
+			await shot.call("02_warmup_keyboard")
+		for ch in attempt:
+			pump._on_key(ch)
+		if first:
+			await wait.call(0.2)
+			await shot.call("03_warmup_typed")
+			first = false
+		pump._on_done()
+		while road.state == "pump":
+			await tree.process_frame
 	await wait.call(0.8)
-	await shot.call("2_driving")
-	var road: Road = main.road
-	while road.state != "pump":
+	await shot.call("04_warmup_results")
+	print(Game.warmup_report())
+
+	# A trip, with helpers made for holiday (as the weekly script would).
+	Game.week.words[0]["helpers"] = [
+		{"kind": "catchphrase", "show": "Holiday has just one L!", "say": "Holiday has just one L!", "picture": ""},
+		{"kind": "silly", "show": "hol-I-day", "say": "Hol. Eye. Day.", "picture": ""},
+		{"kind": "hidden", "show": "HOLI-day", "say": "Holly. Day.", "picture": ""},
+	]
+	road.reset()
+	main._show_title()
+	await wait.call(0.6)
+	await shot.call("05_title_after")
+	main._start("trip")
+	while road.state != "pump" or road._pump == null:
 		await tree.process_frame
 	await wait.call(0.5)
-	await shot.call("3_pick")
-	var pump: Pump = road._pump
-	pump._on_card(1)
-	await wait.call(0.3)
-	await shot.call("4_picked")
-	pump._on_picked()
-	await wait.call(1.5)
-	await shot.call("5_learn")
-	pump._spell()
-	await wait.call(0.5)
-	var word: String = pump.w.word
-	for i in 3:
-		for b in pump.tiles:
-			if not b.disabled and b.get_meta("letter") == word[i]:
-				pump._on_tile(b)
+	var p: Pump = road._pump
+	print("first trip word: ", p.w.word, " phase ", p.phase)
+	await shot.call("06_pick_helper")
+	if p.phase == "pick":
+		p._on_card(1)
+		p._on_picked()
+		await wait.call(1.5)
+	await shot.call("07_learn_helper")
+	p._spell()
+	await wait.call(0.4)
+	await shot.call("08_spell_missed_spots")
+	var word2: String = p.w.word
+	while p.placed.size() < word2.length():
+		var i := p.placed.size()
+		for b in p.tiles:
+			if not b.disabled and b.get_meta("letter") == word2[i]:
+				p._on_tile(b)
 				break
-	await wait.call(0.3)
-	await shot.call("6_spelling")
-	# Finish the word.
-	while pump.placed.size() < word.length():
-		var i := pump.placed.size()
-		for b in pump.tiles:
-			if not b.disabled and b.get_meta("letter") == word[i]:
-				pump._on_tile(b)
-				break
-	await wait.call(0.5)
-	await shot.call("7_right")
-	var waited := 0
 	while road.state != "drive":
 		await tree.process_frame
-		waited += 1
-		if waited % 60 == 0:
-			print("state ", road.state, " pump_x ", road.pump_x, " fuel ", road.fuel, " speed ", road.speed)
-	# A recall pump: spell it wrong to see the "look at it together" screen.
-	var w2: Dictionary = road.queue[0]
-	Game.word_state(w2).pick = 0
-	Game.word_state(w2).right = 1
-	Game.word_state(w2).streak = 1
 	road.fuel = 0.1
-	while road.state != "pump":
+	while road.state != "pump" or road._pump == null:
 		await tree.process_frame
 	await wait.call(0.5)
-	await shot.call("8_recall")
-	pump = road._pump
-	var n: int = pump.w.word.length()
-	for b in pump.tiles.duplicate():
-		if pump.placed.size() < n:
-			pump._on_tile(b)
-	await wait.call(0.8)
-	await shot.call("9_oops")
-	# Jump to the end of the trip.
-	pump.finished.emit(true, pump.w.word)
-	road.queue.clear()
-	road.done = road.total
-	while road.state != "done":
-		await tree.process_frame
-	await wait.call(0.6)
-	await shot.call("10_arrived")
+	print("second trip word: ", road._pump.w.word, " mode ", road._pump.mode)
+	await shot.call("09_next_word")
 	tree.quit()

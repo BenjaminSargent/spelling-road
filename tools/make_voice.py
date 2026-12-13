@@ -4,7 +4,7 @@ assets/voice/<key>.ogg. Run it after adding a week (tools/make_week.py runs it f
     ~/math-garden/build/voice-env/bin/python tools/make_voice.py
 
 Lines come from data/lines.json and every weeks/*/week.json (each word, its sentence,
-its silly versions and mnemonic). Only missing clips are recorded; clips no longer used
+and its helpers). Only missing clips are recorded; clips no longer used
 are removed. The key is the same hash the game uses (Game.voice_key).
 """
 import glob, hashlib, json, os, re, subprocess, sys, tempfile
@@ -35,9 +35,7 @@ def all_lines():
                 out.append(text)
     for w in weeks:
         for word in w["words"]:
-            out += [word["word"], word["sentence"]] + [s["say"] for s in word["silly"]]
-            if word.get("mnemonic"):
-                out.append(word["mnemonic"])
+            out += [word["word"], word["sentence"]] + [h["say"] for h in word.get("helpers", [])]
     return out
 
 

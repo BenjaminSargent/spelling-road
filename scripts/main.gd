@@ -60,16 +60,29 @@ func _show_title() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
 	v.add_child(row)
-	var go := Game.button("Let's drive!", Game.GO, 36)
-	go.custom_minimum_size = Vector2(270, 84)
-	go.pressed.connect(_start.bind("trip"))
-	row.add_child(go)
-	var test := Game.button("Practice test", Color("f08c3a"), 30)
-	test.custom_minimum_size = Vector2(240, 84)
-	test.pressed.connect(_start.bind("test"))
-	row.add_child(test)
-	go.disabled = Game.words().is_empty()
-	test.disabled = go.disabled
+	if Game.words().is_empty():
+		pass
+	elif not Game.warmed_up():
+		# A new week starts with a warm-up test, to find the letters she misses.
+		var warm := Game.button("Warm-up test", Game.GO, 36)
+		warm.custom_minimum_size = Vector2(300, 84)
+		warm.pressed.connect(_start.bind("warmup"))
+		row.add_child(warm)
+	else:
+		var go := Game.button("Let's drive!", Game.GO, 36)
+		go.custom_minimum_size = Vector2(270, 84)
+		go.pressed.connect(_start.bind("trip"))
+		row.add_child(go)
+		var test := Game.button("Practice test", Color("f08c3a"), 30)
+		test.custom_minimum_size = Vector2(240, 84)
+		test.pressed.connect(_start.bind("test"))
+		row.add_child(test)
+		var send := Game.button("Send warm-up to Dad", Color("9aa5b1"), 20)
+		send.custom_minimum_size = Vector2(0, 44)
+		send.pressed.connect(func():
+			Game.share(Game.warmup_report())
+			send.text = "Sent / copied!")
+		v.add_child(send)
 	var ver := Label.new()
 	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "dev"))
 	ver.add_theme_font_size_override("font_size", 16)
