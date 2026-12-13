@@ -1,0 +1,142 @@
+{
+  "id": "2026-12-holiday",
+  "title": "Holiday Words",
+  "destination": "the North Pole",
+  "scene": "snow",
+  "words": [
+    {
+      "word": "holiday",
+      "marked": "h[o]l[i]day",
+      "sentence": "Our favorite holiday is almost here.",
+      "decoys": ["a", "e", "y"],
+      "silly": [
+        {"show": "HOLLY-day", "say": "Holly. Day.", "picture": "a cheerful sprig of green holly with red berries wearing sunglasses, relaxing on a beach towel under a bright sun"},
+        {"show": "HOLE-ee-day", "say": "Hole. Ee. Day.", "picture": "a cute mole popping out of a hole in the snow, giggling, wearing a red winter hat"},
+        {"show": "hol-EYE-day", "say": "Hol. Eye. Day.", "picture": "a giant friendly cartoon eyeball wearing a Santa hat and waving hello"}
+      ]
+    },
+    {
+      "word": "December",
+      "marked": "De[c]emb[er]",
+      "sentence": "It snows a lot in December.",
+      "decoys": ["s", "k", "u"],
+      "silly": [
+        {"show": "Dee-SSS-ember", "say": "Dee. Sssss. Ember.", "picture": "a friendly green snake curled into the shape of the letter C, wearing a tiny striped scarf in the snow"},
+        {"show": "Dee-SEE-ember", "say": "Dee. See. Ember.", "picture": "a little owl with huge curious eyes staring at one glowing orange ember from a campfire"},
+        {"show": "De-cem-BEAR", "say": "Dee. Sem. Bear!", "picture": "a fluffy white polar bear wearing a red winter hat, holding up a big calendar page"}
+      ]
+    },
+    {
+      "word": "snowflake",
+      "marked": "sn[ow]flak[e]",
+      "sentence": "A snowflake landed on my nose.",
+      "decoys": ["o", "c", "i"],
+      "silly": [
+        {"show": "sn-OW!-flake", "say": "Snow. Ow! Flake.", "picture": "a cute cartoon snowflake with a bandage on its head saying ow after bumping into a tree"},
+        {"show": "snow-FLAKE-EE", "say": "Snow. Flake. Eeee!", "picture": "a smiling snowflake character doing a big happy jump in the air, shouting with joy"},
+        {"show": "SNOW-COW-flake", "say": "Snow. Cow. Flake.", "picture": "a cute cow wearing fluffy earmuffs catching snowflakes on its tongue"}
+      ]
+    },
+    {
+      "word": "sleigh",
+      "marked": "sl[eigh]",
+      "sentence": "We rode a sleigh down the hill.",
+      "decoys": ["a", "y", "e"],
+      "mnemonic": "Sleigh has eigh, like eight! Eight reindeer pull a sleigh.",
+      "silly": [
+        {"show": "sl-EIGH(t)", "say": "Sleigh, like eight!", "picture": "eight tiny cute reindeer in a row pulling a red sleigh, a big number 8 painted on the side of the sleigh"},
+        {"show": "slay-EEG-HUH", "say": "Slay. Eeg. Huh?", "picture": "a confused reindeer scratching its head with a big question mark over it, sitting in a red sleigh"},
+        {"show": "SLEE-eye-guh", "say": "Slee. Eye. Guh.", "picture": "a sleepy cartoon eyeball wearing a nightcap, snoozing in a red sleigh"}
+      ]
+    },
+    {
+      "word": "reindeer",
+      "marked": "r[ei]nd[ee]r",
+      "sentence": "The reindeer has a shiny red nose.",
+      "decoys": ["a", "i", "e"],
+      "silly": [
+        {"show": "REE-IN-deer", "say": "Ree. In. Deer.", "picture": "a cute reindeer hiding inside a wrapped gift box, peeking out of the top with its antlers showing"},
+        {"show": "RAY-in-deer", "say": "Ray. In. Deer.", "picture": "a cute reindeer wearing sunglasses sunbathing in a bright ray of sunshine on the snow"},
+        {"show": "REINS-deer", "say": "Reins. Deer.", "picture": "a cute reindeer holding long leather reins in its mouth, ready to pull a sled"}
+      ]
+    },
+    {
+      "word": "present",
+      "marked": "pre[s]ent",
+      "sentence": "I wrapped a present for my brother.",
+      "decoys": ["z", "a", "i"],
+      "silly": [
+        {"show": "pre-ZZZ-ent", "say": "Pree. Zzzz. Ent.", "picture": "a fuzzy cute bumblebee buzzing around a wrapped present with a big bow"},
+        {"show": "PRESS-ent", "say": "Press. Ent.", "picture": "a cute cat sitting on top of a big present, pressing it down to squish the lid closed"},
+        {"show": "PREE-SENT", "say": "Pree. Sent!", "picture": "a wrapped present with wings and a postage stamp, flying through the sky like mail"}
+      ]
+    },
+    {
+      "word": "celebrate",
+      "marked": "[c]el[e]br[a]t[e]",
+      "sentence": "We celebrate with music and cake.",
+      "decoys": ["s", "a", "i"],
+      "silly": [
+        {"show": "CELE(ry)-brate", "say": "Celery. Brate.", "picture": "a happy stick of green celery dancing at a party with confetti and a party hat"},
+        {"show": "cele-b-RAT-e", "say": "Sell. Ee. B. Rat. Ee.", "picture": "a cute little gray rat wearing a party hat, blowing a party horn next to a cake"},
+        {"show": "cel-e-BRAY-te", "say": "Sell. Ee. Bray. Tee.", "picture": "a happy donkey wearing a party hat braying loudly with balloons"}
+      ]
+    },
+    {
+      "word": "decorate",
+      "marked": "dec[o]r[a]t[e]",
+      "sentence": "Let's decorate the tree together.",
+      "decoys": ["k", "e", "u"],
+      "silly": [
+        {"show": "deco-RAT-e", "say": "Deck. Oh. Rat. Ee.", "picture": "a cute little rat standing on a ladder hanging shiny ornaments on a Christmas tree"},
+        {"show": "DECK-OAR-ate", "say": "Deck. Oar. Ate.", "picture": "a cheerful parrot on a ship's deck holding a wooden oar and eating a cupcake"},
+        {"show": "DECK-o-RAH-tay", "say": "Deck. Oh. Rah! Tay.", "picture": "a cute penguin cheerleader with pom poms cheering on the deck of a ship"}
+      ]
+    },
+    {
+      "word": "ornament",
+      "marked": "orn[a]m[e]nt",
+      "sentence": "She hung a gold ornament on the tree.",
+      "decoys": ["e", "i", "u"],
+      "silly": [
+        {"show": "or-NAME-nt", "say": "Or. Name. Nt.", "picture": "a round shiny red Christmas ornament with a happy face wearing a hello my name is sticker"},
+        {"show": "or-na-MEN-t", "say": "Or. Nah. Men. T.", "picture": "three tiny men on ladders decorating a giant shiny Christmas ornament"},
+        {"show": "OR-NAH-ment", "say": "Or. Nah! Ment.", "picture": "a shiny Christmas ornament with a silly face shaking its head no"}
+      ]
+    },
+    {
+      "word": "candle",
+      "marked": "cand[le]",
+      "sentence": "Dad lit a candle on the table.",
+      "decoys": ["e", "k", "l"],
+      "silly": [
+        {"show": "CANDY-le", "say": "Candy. Lee.", "picture": "a tall candle made of red and white striped candy with a little flame on top"},
+        {"show": "CAN-d-LEE", "say": "Can. D. Lee!", "picture": "a happy candle character doing a dance and shouting whee, with a little flame for hair"},
+        {"show": "CAN-dle", "say": "Can. Dull.", "picture": "a lit candle standing inside an old tin can, glowing warmly"}
+      ]
+    },
+    {
+      "word": "gingerbread",
+      "marked": "[g]ing[er]br[ea]d",
+      "sentence": "We built a gingerbread house.",
+      "decoys": ["j", "e", "u"],
+      "mnemonic": "Gingerbread has READ in it. The gingerbread man likes to b-READ books!",
+      "silly": [
+        {"show": "ginger-b-READ", "say": "Ginger. B. Read.", "picture": "a cute gingerbread man sitting in a cozy armchair reading a big book"},
+        {"show": "GINGER-bread", "say": "Ginger. Bread.", "picture": "a fluffy orange ginger cat happily eating a loaf of bread"},
+        {"show": "ginger-BREE-ad", "say": "Ginger. Bree. Add.", "picture": "a gingerbread man pointing at a big billboard advertisement in the snow"}
+      ]
+    },
+    {
+      "word": "Christmas",
+      "marked": "[Ch]ris[t]mas",
+      "sentence": "Christmas is my favorite day.",
+      "decoys": ["k", "s", "e"],
+      "silly": [
+        {"show": "Chris-T-mas", "say": "Chris. T. Mas.", "picture": "a cute friendly T-rex dinosaur wearing a Santa hat, holding a present"},
+        {"show": "CHUH-ris-mas", "say": "Chuh. Riss. Mas.", "picture": "a little red steam train going choo choo, carrying wrapped presents through the snow"},
+        {"show": "Chris-TEA-mas", "say": "Chris. Tea. Mas.", "picture": "a cup of hot tea with a candy cane, sitting next to a small decorated Christmas tree"}
+      ]
+    }
+  ]
+}

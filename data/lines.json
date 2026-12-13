@@ -1,0 +1,19 @@
+{
+  "hello": "Hi, I'm Biscuit! Let's go on a road trip!",
+  "intro": "Buckle up! We're driving to {dest}!",
+  "arrived": "We made it to {dest}! You spelled every word!",
+  "low_fuel": "Uh oh, we're low on gas! Let's stop and fill up.",
+  "pick": "Which silly way do you like best? Tap one to hear it.",
+  "picked": "Great choice!",
+  "silly_way": "The silly way is:",
+  "ready": "Now spell it with the letters!",
+  "recall": "Can you spell it from memory?",
+  "not_that": "Not that one. Listen!",
+  "oops": "Almost! Let's look at it together.",
+  "again": "Let's build it one more time.",
+  "vroom": "Vroom vroom! Let's go!",
+  "drive_again": "Let's drive again! This time, try them from memory.",
+  "test_intro": "Practice test time! Listen, then spell each word.",
+  "test_done": "Test finished! Let's see how you did.",
+  "great": ["Great spelling!", "You did it!", "Fill her up!", "Wow, perfect!", "Super speller!", "Ding ding! Full tank!"]
+}

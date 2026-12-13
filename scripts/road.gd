@@ -1,0 +1,338 @@
+class_name Road
+extends Control
+## The road trip. Biscuit drives; the gas runs low; a pump rolls in; each pump is one
+## spelling word. Spell it and the tank fills. After the last word she reaches the week's
+## destination. A missed word comes back a few pumps later (in learn mode).
+
+signal home
+
+const CAR_SCALE := 1.75
+const PUMP_SCALE := 1.5
+const MAX_SPEED := 300.0
+const BURN := 0.17        # tank used per second of driving
+
+var mode := "trip"        # trip or test
+var t := 0.0
+var scroll := 0.0
+var speed := 0.0
+var fuel := 1.0
+var state := "idle"       # idle, drive, stopping, pump, filling, leaving, done
+var queue: Array = []     # words still to spell
+var done := 0
+var total := 0
+var results: Array = []   # test: [{word, attempt, right}]
+var pump_x := 0.0         # screen x of the pump while one is in view
+var goal_x := 0.0
+var has_pump := false
+var has_goal := false
+var biscuit := Biscuit.Mood.new()
+var _backdrop: Texture2D
+var _car: Texture2D
+var _pump_tex: Texture2D
+var _goal: Texture2D
+var _pump: Pump
+var _end_box: Control
+var _confetti: Array = []
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scene: String = Game.week.get("scene", "snow")
+	_backdrop = _mirrored(_load_art("backdrop_" + scene, "backdrop_snow"))
+	_car = load("res://assets/art/car.png")
+	_pump_tex = load("res://assets/art/pump.png")
+	_goal = _load_art("goal_" + scene, "goal_snow")
+
+
+static func _load_art(name: String, fallback: String) -> Texture2D:
+	var p := "res://assets/art/%s.png" % name
+	return load(p if ResourceLoader.exists(p) else "res://assets/art/%s.png" % fallback)
+
+
+## The backdrop next to a mirror image of itself, so it scrolls without a seam.
+static func _mirrored(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	var flip := img.duplicate()
+	flip.flip_x()
+	var both := Image.create(img.get_width() * 2, img.get_height(), false, img.get_format())
+	both.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+	both.blit_rect(flip, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(img.get_width(), 0))
+	both.generate_mipmaps()
+	return ImageTexture.create_from_image(both)
+
+
+func start(how: String) -> void:
+	mode = how
+	queue = Game.words().duplicate()
+	if mode == "trip":
+		# Words she hasn't got right yet come first.
+		queue.sort_custom(func(a, b): return Game.word_state(a).right < Game.word_state(b).right)
+	else:
+		queue.shuffle()
+	total = queue.size()
+	done = 0
+	results.clear()
+	fuel = 0.55
+	speed = 0.0
+	state = "drive"
+	if mode == "test":
+		Game.say(Game.line("test_intro"))
+	elif Game.week_state().trips > 0:
+		Game.say(Game.line("drive_again"))
+	else:
+		Game.say(Game.line("intro"))
+	biscuit.set_for("wave", t, 2.0)
+
+
+func car_x() -> float:
+	return size.x * 0.24
+
+
+func road_y() -> float:
+	return size.y - 18.0
+
+
+func _process(delta: float) -> void:
+	t += delta
+	match state:
+		"drive":
+			speed = move_toward(speed, MAX_SPEED, 260 * delta)
+			fuel = maxf(0.0, fuel - BURN * delta)
+			if queue.is_empty() and not has_goal:
+				goal_x = size.x + 160
+				has_goal = true
+			elif not queue.is_empty() and fuel < 0.2 and not has_pump:
+				pump_x = size.x + 80
+				has_pump = true
+				Game.say(Game.line("low_fuel"))
+				biscuit.set_for("think", t, 2.0)
+			if has_pump or has_goal:
+				state = "stopping"
+		"stopping":
+			# Ease to a stop with the pump (or the goal) right behind the car.
+			var target := car_x() + 230 if has_pump else car_x() + 380
+			var x := pump_x if has_pump else goal_x
+			var dist := x - target
+			speed = clampf(dist * 2.2, 0.0, MAX_SPEED)
+			if dist < 2.0:
+				speed = 0.0
+				if has_pump:
+					_open_pump()
+				else:
+					_arrive()
+		"filling":
+			fuel = move_toward(fuel, 1.0, delta * 0.9)
+			if fuel >= 1.0:
+				state = "leaving"
+				Game.say(Game.line("vroom"))
+		"leaving":
+			speed = move_toward(speed, MAX_SPEED, 260 * delta)
+			if pump_x < -200:
+				has_pump = false
+				state = "drive"
+	scroll += speed * delta
+	if has_pump:
+		pump_x -= speed * delta
+	if has_goal and state != "done":
+		goal_x -= speed * delta
+	for c in _confetti:
+		c.v.y += 260 * delta
+		c.p += c.v * delta
+	queue_redraw()
+
+
+func _open_pump() -> void:
+	state = "pump"
+	var w: Dictionary = queue.pop_front()
+	var st := Game.word_state(w)
+	var how := "test"
+	if mode == "trip":
+		how = "recall" if st.right > 0 and st.streak > 0 else "learn"
+	_pump = Pump.make(w, how)
+	_pump.finished.connect(_on_pump_done.bind(w))
+	add_child(_pump)
+
+
+func _on_pump_done(right: bool, attempt: String, w: Dictionary) -> void:
+	_pump.queue_free()
+	_pump = null
+	var st := Game.word_state(w)
+	if mode == "test":
+		results.append({"word": w.word, "attempt": attempt, "right": right})
+		done += 1
+	elif right:
+		st.right += 1
+		st.streak += 1
+		done += 1
+	else:
+		st.miss += 1
+		st.streak = 0
+		# Comes back a few pumps later. (She did finish building it, so the car still goes.)
+		queue.insert(mini(3, queue.size()), w)
+	Game.save()
+	biscuit.set_for("cheer" if right or mode == "test" else "happy", t, 1.8)
+	state = "filling"
+
+
+func _arrive() -> void:
+	state = "done"
+	biscuit.set_for("cheer", t, 4.0)
+	for i in 120:
+		_confetti.append({"p": Vector2(randf() * size.x, -randf() * 300),
+			"v": Vector2(randf_range(-60, 60), randf_range(0, 120)),
+			"c": Color.from_hsv(randf(), 0.6, 1.0)})
+	var ws := Game.week_state()
+	if mode == "trip":
+		ws.trips += 1
+		Game.say(Game.line("arrived"))
+	else:
+		var right: int = results.filter(func(r): return r.right).size()
+		ws.tests.append({"right": right, "of": results.size(),
+			"time": Time.get_datetime_string_from_system(), "results": results.duplicate()})
+		Game.say(Game.line("test_done"))
+	Game.save()
+	_show_end()
+
+
+func _show_end() -> void:
+	_end_box = PanelContainer.new()
+	_end_box.add_theme_stylebox_override("panel", Game.style(Game.PAGE, 30, 5, Color("8fd3f4"), 10))
+	add_child(_end_box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_end_box.add_child(v)
+	var title := Label.new()
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", Game.INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	if mode == "trip":
+		title.text = "You made it to %s!" % Game.week.get("destination", "the end")
+	else:
+		var right: int = results.filter(func(r): return r.right).size()
+		title.text = "Practice test: %d out of %d" % [right, results.size()]
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 26)
+		for r in results:
+			var l := Label.new()
+			l.add_theme_font_size_override("font_size", 26)
+			if r.right:
+				l.text = "%s  ✓" % r.word
+				l.add_theme_color_override("font_color", Color("2f9e44"))
+			else:
+				l.text = "%s  (%s)" % [r.word, r.attempt]
+				l.add_theme_color_override("font_color", Game.TRICKY)
+			grid.add_child(l)
+		v.add_child(grid)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	v.add_child(row)
+	var again := Game.button("Drive again", Game.GO, 30)
+	again.custom_minimum_size = Vector2(230, 72)
+	again.pressed.connect(func(): _restart("trip"))
+	row.add_child(again)
+	var test := Game.button("Practice test", Color("f08c3a"), 30)
+	test.custom_minimum_size = Vector2(230, 72)
+	test.pressed.connect(func(): _restart("test"))
+	row.add_child(test)
+	var h := Game.button("Home", Game.BUTTON, 30)
+	h.custom_minimum_size = Vector2(150, 72)
+	h.pressed.connect(func(): home.emit())
+	row.add_child(h)
+	Main.center_top(_end_box, 90)
+
+
+func _restart(how: String) -> void:
+	reset()
+	start(how)
+
+
+## Back to a parked car with nothing on the road.
+func reset() -> void:
+	if _end_box:
+		_end_box.queue_free()
+		_end_box = null
+	if _pump:
+		_pump.queue_free()
+		_pump = null
+	_confetti.clear()
+	has_goal = false
+	has_pump = false
+	speed = 0.0
+	state = "idle"
+
+
+# ------------------------------------------------------------------ drawing
+
+func _draw() -> void:
+	# Scenery: the backdrop fills the height and scrolls left.
+	var s := size.y / _backdrop.get_height()
+	var tw := _backdrop.get_width() * s
+	var off := fmod(scroll, tw)
+	var x := -off
+	while x < size.x:
+		draw_texture_rect(_backdrop, Rect2(x, 0, tw + 1, size.y), false)
+		x += tw
+	var ground := road_y() - 46
+
+	if has_goal:
+		var gs := 2.2
+		var gsz := _goal.get_size() * gs
+		draw_texture_rect(_goal, Rect2(Vector2(goal_x - gsz.x / 2, ground - gsz.y + 20 * gs), gsz), false)
+	if has_pump:
+		var psz := _pump_tex.get_size() * PUMP_SCALE
+		draw_texture_rect(_pump_tex, Rect2(Vector2(pump_x - psz.x / 2, ground - psz.y + 8), psz), false)
+
+	_draw_car()
+	if state != "idle":
+		_draw_hud()
+	for c in _confetti:
+		draw_rect(Rect2(c.p, Vector2(10, 6)), c.c)
+
+
+func _draw_car() -> void:
+	var csz := _car.get_size() * CAR_SCALE
+	var bob := sin(t * 18.0) * 1.5 if speed > 5 else 0.0
+	var pos := Vector2(car_x() - csz.x / 2, road_y() - csz.y + 4 + bob)
+	draw_texture_rect(_car, Rect2(pos, csz), false)
+	# Biscuit sits in the driver's seat; the car's door is drawn back over her legs.
+	var seat := pos + Vector2(0.45, 0.47) * csz
+	Biscuit.draw(self, seat + Vector2(0, 52), 1.25, t, biscuit.get_mood(t), Game.is_speaking())
+	var door_top := 0.47
+	var src := Rect2(0, _car.get_height() * door_top, _car.get_width(), _car.get_height() * (1.0 - door_top))
+	draw_texture_rect_region(_car, Rect2(pos + Vector2(0, csz.y * door_top), csz * Vector2(1, 1.0 - door_top)), src)
+
+
+func _draw_hud() -> void:
+	var font := get_theme_default_font()
+	# Gas gauge, top left.
+	var g := Rect2(20, 18, 260, 64)
+	draw_style_box(Game.style(Color(1, 1, 1, 0.92), 20, 3, Color("8fd3f4"), 4), g)
+	draw_string(font, g.position + Vector2(16, 42), "GAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Game.INK)
+	var bar := Rect2(g.position + Vector2(84, 20), Vector2(156, 26))
+	draw_style_box(Game.style(Color("e9ecef"), 13, 0, Color.WHITE, 0), bar)
+	var col := Color("e03131") if fuel < 0.25 else (Color("f59f00") if fuel < 0.5 else Game.GO)
+	if fuel > 0.02:
+		draw_style_box(Game.style(col, 13, 0, Color.WHITE, 0), Rect2(bar.position, Vector2(bar.size.x * fuel, bar.size.y)))
+
+	# Trip progress, top right: a pump dot per word, filled when spelled.
+	if total == 0:
+		return
+	var w := minf(460.0, size.x - 340)
+	var p := Rect2(size.x - w - 20, 18, w, 64)
+	draw_style_box(Game.style(Color(1, 1, 1, 0.92), 20, 3, Color("8fd3f4"), 4), p)
+	var x0 := p.position.x + 30
+	var x1 := p.end.x - 56
+	var y := p.position.y + 32
+	draw_line(Vector2(x0, y), Vector2(x1, y), Color("ced4da"), 6, true)
+	for i in total:
+		var dx := x0 + (x1 - x0) * (i + 0.5) / total
+		draw_circle(Vector2(dx, y), 9, Game.GO if i < done else Color("adb5bd"))
+	var gx := p.end.x - 30
+	draw_texture_rect(_goal, Rect2(gx - 22, y - 24, 44, 44), false)
