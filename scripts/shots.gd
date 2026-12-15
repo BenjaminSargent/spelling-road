@@ -9,6 +9,7 @@ const MISTAKES := {"holiday": "holaday", "candy canes": "candy kanes", "Christma
 
 static func run(main: Control) -> void:
 	Game.test_mode = true
+	main.road.autopilot = true
 	Game.data.weeks = {}
 	Game.load_week(Game.week.id)
 	var tree := main.get_tree()
@@ -129,9 +130,35 @@ static func run(main: Control) -> void:
 	cp.queue_free()
 	road._pump = null
 	# The car mid-hop, leaving a pump.
-	road.state = "leaving"
+	road.state = "drive"
 	road.has_pump = false
 	road._jolt(-170.0, -0.8)
 	await wait.call(0.12)
 	await shot.call("12_car_hop")
+	# Parked, waiting for her: the "Drag to drive!" hint. Then she drags.
+	road.autopilot = false
+	road.speed = 0.0
+	road.fuel = 0.9
+	await wait.call(2.0)
+	await shot.call("13_drag_hint")
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = Vector2(300, 600)
+	road._gui_input(down)
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(420, 600)
+	road._gui_input(move)
+	var f0 := road.fuel
+	await wait.call(1.0)
+	print("dragging: speed ", int(road.speed), " fuel used ", snappedf(f0 - road.fuel, 0.001))
+	await shot.call("14_dragging")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	road._gui_input(up)
+	await wait.call(2.5)
+	var f1 := road.fuel
+	await wait.call(1.0)
+	print("let go: speed ", int(road.speed), " fuel used while parked ", snappedf(f1 - road.fuel, 0.001))
 	tree.quit()

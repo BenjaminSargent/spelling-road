@@ -1,6 +1,6 @@
 {
   "hello": "Hi, I'm Biscuit! Let's go on a road trip!",
-  "intro": "Buckle up! We're driving to {dest}!",
+  "intro": "Buckle up! We're driving to {dest}! Drag the car to make it go.",
   "arrived": "We made it to {dest}! You spelled every word!",
   "low_fuel": "Uh oh, we're low on gas! Let's stop and fill up.",
   "pick": "Which helper do you like best? Tap one to hear it.",
@@ -23,5 +23,6 @@
     "Ding ding! Full tank!"
   ],
   "warmup_intro": "Warm-up time! Spell each word the best you can. It's okay to make mistakes!",
-  "warmup_done": "All done! Now we know which words to practice."
+  "warmup_done": "All done! Now we know which words to practice.",
+  "drag_hint": "Drag the car to drive! Pull it to the right."
 }

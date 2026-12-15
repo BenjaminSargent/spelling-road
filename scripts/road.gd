@@ -1,22 +1,25 @@
 class_name Road
 extends Control
-## The road trip. Biscuit drives; the gas runs low; a pump rolls in; each pump is one
-## spelling word. Spell it and the tank fills. After the last word she reaches the week's
-## destination. A missed word comes back a few pumps later (in learn mode).
+## The road trip. Penny drives by dragging: hold and pull right to go (the farther, the
+## faster), let go and the car coasts to a stop. Driving burns gas; when it runs low a pump
+## rolls in, and each pump is one spelling word. Spell it and the tank fills. After the last
+## word she reaches the week's destination. A missed word comes back a few pumps later.
 
 signal home
 
 const CAR_SCALE := 1.75
 const PUMP_SCALE := 1.5
 const MAX_SPEED := 300.0
-const BURN := 0.17        # tank used per second of driving
+const TANK_PX := 1500.0   # how far a full tank goes, in screen pixels
+const LOW := 0.5          # a pump rolls in when the tank gets this low
+const PULL := 2.6         # speed per pixel she drags right of where she touched
 
 var mode := "trip"        # trip, test or warmup
 var t := 0.0
 var scroll := 0.0
 var speed := 0.0
 var fuel := 1.0
-var state := "idle"       # idle, drive, stopping, pump, filling, leaving, done
+var state := "idle"       # idle, drive, stopping, pump, filling, done
 var queue: Array = []     # words still to spell
 var done := 0
 var total := 0
@@ -48,6 +51,15 @@ var _fuel_v := 0.0
 var _pump_wobble_t := -9.0
 var _dot_t := {}
 var _shown_done := 0
+# Dragging: where her finger went down, where it is now, and the car's nudge toward it.
+var _dragging := false
+var _grab_x := 0.0
+var _finger_x := 0.0
+var _nudge := 0.0
+var _still_t := 0.0       # seconds parked while she could be driving (for the hint)
+var _hint_said_t := -99.0
+var _pump_used := false   # the pump on screen has been used (drive away from it)
+var autopilot := false    # self-test: drives itself
 
 
 func _ready() -> void:
@@ -96,6 +108,10 @@ func start(how: String) -> void:
 	_shown_done = 0
 	speed = 0.0
 	state = "drive"
+	_dragging = false
+	_still_t = 0.0
+	_hint_said_t = t
+	has_pump = false
 	_jolt(-160.0, -0.6)
 	if mode == "warmup":
 		Game.say(Game.line("warmup_intro"))
@@ -114,6 +130,35 @@ func car_x() -> float:
 
 func road_y() -> float:
 	return size.y - 18.0
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if not e.pressed and _dragging and state == "drive":
+			# A flick to the right launches the car, and it coasts.
+			var top := MAX_SPEED if fuel > 0.0 else 70.0
+			speed = maxf(speed, clampf((e.position.x - _grab_x) * PULL * 0.7, 0.0, top))
+		_dragging = e.pressed and state == "drive"
+		_grab_x = e.position.x
+		_finger_x = e.position.x
+		accept_event()
+	elif e is InputEventMouseMotion and _dragging:
+		_finger_x = e.position.x
+		# Dragging back past where she touched moves the grab point, so pulling right
+		# again always goes.
+		_grab_x = minf(_grab_x, _finger_x)
+		accept_event()
+
+
+## How fast she wants to go: pulling right is the gas pedal; letting go coasts.
+func _drive_speed(delta: float) -> float:
+	if autopilot:
+		return move_toward(speed, MAX_SPEED, 260 * delta)
+	var top := MAX_SPEED if fuel > 0.0 else 70.0   # on empty it still putters along
+	if _dragging:
+		var want := clampf((_finger_x - _grab_x) * PULL, 0.0, top)
+		return move_toward(speed, want, 900 * delta)
+	return move_toward(speed, 0.0, 170 * delta)
 
 
 func _springs(delta: float) -> void:
@@ -139,6 +184,9 @@ func _springs(delta: float) -> void:
 	if done > _shown_done:
 		_dot_t[done - 1] = t
 	_shown_done = done
+	# The car leans toward her finger while she pulls it.
+	var nudge_to := clampf((_finger_x - _grab_x) * 0.25, 0.0, 70.0) if _dragging and state == "drive" else 0.0
+	_nudge = lerpf(_nudge, nudge_to, 1.0 - exp(-8.0 * delta))
 
 
 ## A jolt to the car: hop is up (negative), nose is a tip (positive dips the front).
@@ -152,18 +200,31 @@ func _process(delta: float) -> void:
 	_springs(delta)
 	match state:
 		"drive":
-			speed = move_toward(speed, MAX_SPEED, 260 * delta)
-			fuel = maxf(0.0, fuel - BURN * delta)
-			if queue.is_empty() and not has_goal:
+			speed = _drive_speed(delta)
+			fuel = maxf(0.0, fuel - speed * delta / TANK_PX)
+			if has_pump and _pump_used and pump_x < -200:
+				has_pump = false
+			if queue.is_empty() and not has_goal and not has_pump:
 				goal_x = size.x + 160
 				has_goal = true
-			elif not queue.is_empty() and fuel < 0.2 and not has_pump:
+			elif not queue.is_empty() and fuel < LOW and not has_pump:
 				pump_x = size.x + 80
 				has_pump = true
+				_pump_used = false
 				Game.say(Game.line("low_fuel"))
 				biscuit.set_for("think", t, 2.0)
-			if has_pump or has_goal:
+			# Close to the pump (or the goal)? The car pulls in by itself.
+			if has_pump and not _pump_used and pump_x - (car_x() + 230) < 70:
 				state = "stopping"
+				_dragging = false
+			elif has_goal and goal_x - (car_x() + 380) < 70:
+				state = "stopping"
+				_dragging = false
+			# Parked a while? Remind her how to drive.
+			_still_t = _still_t + delta if speed < 5.0 and not _dragging else 0.0
+			if _still_t > 4.0 and t - _hint_said_t > 15.0 and not Game.is_speaking():
+				Game.say(Game.line("drag_hint"))
+				_hint_said_t = t
 		"stopping":
 			# Ease to a stop with the pump (or the goal) right behind the car.
 			var target := car_x() + 230 if has_pump else car_x() + 380
@@ -180,17 +241,13 @@ func _process(delta: float) -> void:
 					_arrive()
 		"filling":
 			# Tests refill only partway, so the next pump comes quickly.
-			var full := 1.0 if mode == "trip" else 0.42
+			var full := 1.0 if mode == "trip" else LOW + 0.1
 			fuel = move_toward(fuel, full, delta * 0.9)
 			if fuel >= full:
-				state = "leaving"
-				Game.say(Game.line("vroom"))
-				_jolt(-170.0, -0.8)
-		"leaving":
-			speed = move_toward(speed, MAX_SPEED, 260 * delta)
-			if pump_x < -200:
-				has_pump = false
 				state = "drive"
+				_still_t = 0.0
+				Game.say(Game.line("vroom"))
+				_jolt(-120.0, -0.4)
 	scroll += speed * delta
 	if has_pump:
 		pump_x -= speed * delta
@@ -204,6 +261,7 @@ func _process(delta: float) -> void:
 
 func _open_pump() -> void:
 	state = "pump"
+	_pump_used = true
 	var w: Dictionary = queue.pop_front()
 	var st := Game.word_state(w)
 	var how := mode
@@ -370,6 +428,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 	_draw_car()
+	if state == "drive" and _still_t > 1.2 and not autopilot:
+		_draw_drag_hint()
 	if state != "idle":
 		_draw_hud()
 	for c in _confetti:
@@ -380,13 +440,14 @@ func _draw_car() -> void:
 	var csz := _car.get_size() * CAR_SCALE
 	# A soft shadow that shrinks when the car hops.
 	var lift := clampf(-_body_y / 30.0, 0.0, 1.0)
-	draw_set_transform(Vector2(car_x(), road_y() - 2), 0.0, Vector2(1.0 - lift * 0.25, 0.1))
+	var cx := car_x() + _nudge
+	draw_set_transform(Vector2(cx, road_y() - 2), 0.0, Vector2(1.0 - lift * 0.25, 0.1))
 	draw_circle(Vector2.ZERO, csz.x * 0.42, Color(0, 0, 0, 0.12 - lift * 0.05))
 	# The car squashes when it lands and stretches when it hops, tipping around its wheels.
 	var stretch := clampf(-_body_v * 0.0011, -0.12, 0.12)
 	var purr := sin(t * 22.0) * 0.006 if speed > 5 else sin(t * 9.0) * 0.004
 	var sc := Vector2(1.0 - stretch * 0.6, 1.0 + stretch + purr)
-	draw_set_transform(Vector2(car_x(), road_y() + 4 + _body_y), _tilt, sc)
+	draw_set_transform(Vector2(cx, road_y() + 4 + _body_y), _tilt, sc)
 	var pos := Vector2(-csz.x / 2, -csz.y)
 	draw_texture_rect(_car, Rect2(pos, csz), false)
 	# Biscuit sits in the driver's seat; the car's door is drawn back over her legs.
@@ -398,6 +459,23 @@ func _draw_car() -> void:
 	var src := Rect2(0, _car.get_height() * door_top, _car.get_width(), _car.get_height() * (1.0 - door_top))
 	draw_texture_rect_region(_car, Rect2(pos + Vector2(0, csz.y * door_top), csz * Vector2(1, 1.0 - door_top)), src)
 	draw_set_transform(Vector2.ZERO)
+
+
+## "Drag to drive!" above the car, with an arrow that swoops to the right.
+func _draw_drag_hint() -> void:
+	var font := get_theme_default_font()
+	var a := clampf((_still_t - 1.2) * 3.0, 0.0, 1.0)
+	var c := Vector2(car_x() + 40, road_y() - 250 + sin(t * 4.0) * 6.0)
+	var box := Rect2(c - Vector2(150, 34), Vector2(300, 68))
+	draw_style_box(Game.style(Color(1, 1, 1, 0.95 * a), 34, 4, Color(Game.GO, a), 6), box)
+	draw_string(font, box.position + Vector2(0, 45), "Drag to drive!", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 32, Color(Game.INK, a))
+	# The arrow: slides right and fades, again and again.
+	var k := fmod(t * 0.9, 1.0)
+	var ax := car_x() + 60 + k * 160
+	var ay := road_y() - 150
+	var col := Color(Game.GO, a * (1.0 - k))
+	draw_line(Vector2(ax - 70, ay), Vector2(ax, ay), col, 12, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(ax + 26, ay), Vector2(ax - 4, ay - 24), Vector2(ax - 4, ay + 24)]), col)
 
 
 func _draw_hud() -> void:
