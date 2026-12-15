@@ -4,7 +4,7 @@ class_name Shots
 ## sound.
 ##   /Applications/Godot.app/Contents/MacOS/Godot --path ~/spelling-road -- --shots
 
-const MISTAKES := {"holiday": "holaday", "December": "desember", "sleigh": "slay"}
+const MISTAKES := {"holiday": "holaday", "candy canes": "candy kanes", "Christmas": "crismas", "reindeer": "raindeer"}
 
 
 static func run(main: Control) -> void:
@@ -24,6 +24,8 @@ static func run(main: Control) -> void:
 
 	for pair in [["surprise", "suprise"], ["holiday", "holaday"], ["December", "desember"], ["sleigh", "slay"], ["friend", "frend"], ["candle", "candel"]]:
 		print(pair[0], " / ", pair[1], " -> ", Game.mark_from_mask(pair[0], Game.error_mask(pair[0], pair[1])))
+	print("candy canes / candy kanes -> ", Game.mark_from_mask("candy canes", Game.error_mask("candy canes", "candy kanes")))
+	print("spaced helper: ", Game.helper_marked("candy canes", "candy-CANES"), "  ", Game.helper_marked("candy canes", "CAN-dy canes"))
 	print("helper: ", Game.helper_marked("surprise", "sur-PRISE"), "  ", Game.helper_marked("December", "Dec-EMBER"),
 		"  bad: '", Game.helper_marked("holiday", "HOLLY-day"), "'")
 
@@ -55,7 +57,8 @@ static func run(main: Control) -> void:
 	print(Game.warmup_report())
 
 	# A trip, with helpers made for holiday (as the weekly script would).
-	Game.week.words[0]["helpers"] = [
+	var hw: Dictionary = Game.words().filter(func(x): return x.word == "holiday")[0]
+	hw["helpers"] = [
 		{"kind": "catchphrase", "show": "Holiday has just one L!", "say": "Holiday has just one L!", "picture": ""},
 		{"kind": "silly", "show": "hol-I-day", "say": "Hol. Eye. Day.", "picture": ""},
 		{"kind": "hidden", "show": "HOLI-day", "say": "Holly. Day.", "picture": ""},
@@ -94,4 +97,41 @@ static func run(main: Control) -> void:
 	await wait.call(0.5)
 	print("second trip word: ", road._pump.w.word, " mode ", road._pump.mode)
 	await shot.call("09_next_word")
+
+	# Two-word spelling: candy canes, built from tiles (the space is filled in for her).
+	road._pump.queue_free()
+	var cc: Dictionary = {}
+	for x in Game.words():
+		if x.word == "candy canes":
+			cc = x
+	var cp := Pump.make(cc, "learn")
+	road.add_child(cp)
+	road._pump = cp
+	await wait.call(0.3)
+	cp._spell()
+	await wait.call(0.15)
+	# Tap the first tile while the tiles are still popping in: it must stay gone.
+	for b in cp.tiles:
+		if b.get_meta("letter") == "c":
+			cp._on_tile(b)
+			break
+	await shot.call("10_candy_canes_popping")
+	await wait.call(1.2)
+	for i in 6:
+		for b in cp.tiles:
+			if not b.disabled and b.get_meta("letter") == cp._target()[cp.placed.size()]:
+				cp._on_tile(b)
+				break
+	await wait.call(0.06)
+	await shot.call("11_candy_canes_boing")
+	await wait.call(0.8)
+	print("candy canes with spaces: '", cp._with_spaces("candycanes"), "'")
+	cp.queue_free()
+	road._pump = null
+	# The car mid-hop, leaving a pump.
+	road.state = "leaving"
+	road.has_pump = false
+	road._jolt(-170.0, -0.8)
+	await wait.call(0.12)
+	await shot.call("12_car_hop")
 	tree.quit()

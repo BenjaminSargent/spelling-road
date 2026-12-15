@@ -10,6 +10,7 @@ var show_tricky := true
 var ink := Game.INK
 var t := 0.0
 var _wobble_until := 0.0
+var _pop_at := -9.0
 
 
 static func make(marked_word: String, fs := 84) -> WordView:
@@ -22,6 +23,11 @@ static func make(marked_word: String, fs := 84) -> WordView:
 
 func wobble(secs := 2.5) -> void:
 	_wobble_until = t + secs
+
+
+## The last letter pops in (as she types it).
+func pop_last() -> void:
+	_pop_at = t
 
 
 func _process(delta: float) -> void:
@@ -51,6 +57,9 @@ func _draw() -> void:
 	var base := size.y / 2.0 + font_size * 0.35
 	var wob := t < _wobble_until
 	var k := 0
+	var count := 0
+	for s in Game.segments(marked):
+		count += s.text.replace("·", "").length()
 	for s in Game.segments(marked):
 		var tricky: bool = s.tricky and show_tricky
 		var start_x := x
@@ -65,8 +74,10 @@ func _draw() -> void:
 			if tricky and wob:
 				lift = -absf(sin(t * 9.0 + k * 0.9)) * font_size * 0.22
 				grow = 1.0 + 0.12 * absf(sin(t * 9.0 + k * 0.9))
+			if k == count - 1 and t - _pop_at < 1.0:
+				grow = Game.spring(t - _pop_at)
 			var col := Game.TRICKY if tricky else ink
-			if grow != 1.0:
+			if not is_equal_approx(grow, 1.0):
 				var c := Vector2(x + w / 2, base - font_size * 0.35 + lift)
 				draw_set_transform(c, 0.0, Vector2(grow, grow))
 				draw_string(font, Vector2(-w / 2, font_size * 0.35), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col)

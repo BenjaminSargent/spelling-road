@@ -32,6 +32,18 @@ static func draw(ci: CanvasItem, feet: Vector2, px: float, t: float, mood := "id
 	ci.draw_texture_rect(list[i], Rect2(feet - FEET * px, Vector2(SIZE, SIZE) * px), false)
 
 
+## How high she hops for a mood (a negative y offset): happy and cheering are bouncy.
+static func hop(mood: String, t: float) -> float:
+	match mood:
+		"cheer":
+			return -absf(sin(t * 10.0)) * 16.0
+		"happy":
+			return -absf(sin(t * 8.0)) * 9.0
+		"wave":
+			return -absf(sin(t * 6.0)) * 4.0
+	return 0.0
+
+
 ## Mood that lasts a little while, then goes back to idle.
 class Mood:
 	var mood := "idle"

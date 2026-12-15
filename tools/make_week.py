@@ -270,7 +270,7 @@ def mark(word, mask):
 
 
 def same_letters(word, show):
-    return letters(show).lower() == word.lower()
+    return letters(show).lower() == letters(word).lower()
 
 
 # ---------------------------------------------------------------- commands
@@ -387,7 +387,7 @@ def cmd_helpers(args):
         w.update({"marked": marked, "why": h.why, "decoys": decoys or w.get("decoys", []),
                   "helpers": [x.model_dump() for x in good]})
         for i, x in enumerate(good):
-            jobs.append((x.picture + STYLE, os.path.join(folder, f"{w['word'].lower()}_{i}.png"), 160, 160, False))
+            jobs.append((x.picture + STYLE, os.path.join(folder, f"{w['word'].lower().replace(' ', '_')}_{i}.png"), 160, 160, False))
     draw_all(jobs)
     json.dump(week, open(path, "w"), indent=2)
     finish(week_id)

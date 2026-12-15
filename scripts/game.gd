@@ -83,7 +83,7 @@ func week_state() -> Dictionary:
 
 
 static func picture_path(week_id: String, w: Dictionary, i: int) -> String:
-	return "res://weeks/%s/%s_%d.png" % [week_id, w.word.to_lower(), i]
+	return "res://weeks/%s/%s_%d.png" % [week_id, w.word.to_lower().replace(" ", "_"), i]
 
 
 func helpers(w: Dictionary) -> Array:
@@ -224,10 +224,12 @@ static func helper_marked(word: String, show: String) -> String:
 	for ch in show:
 		if ch.to_lower() != ch.to_upper():
 			letters += ch
-	if letters.to_lower() != word.to_lower():
+	if letters.to_lower() != word.replace(" ", "").to_lower():
 		return ""
 	var out := ""
 	var k := 0
+	var spaced := word
+	word = word.replace(" ", "")
 	var chunks := show.split("-", false)
 	for c in chunks.size():
 		var chunk: String = chunks[c]
@@ -240,6 +242,31 @@ static func helper_marked(word: String, show: String) -> String:
 			out += "·"
 		out += ("[" if loud else "") + word.substr(k, only.length()) + ("]" if loud else "")
 		k += only.length()
+	if spaced.contains(" "):
+		out = _respace(spaced, out)
+	return out
+
+
+## Puts a phrase's spaces back into a marked spelling (spaces become chunk gaps).
+static func _respace(spaced: String, marked: String) -> String:
+	var out := ""
+	var k := 0
+	for ch in marked:
+		if ch in ["[", "]", "·"]:
+			out += ch
+			continue
+		var gap := false
+		while k < spaced.length() and spaced[k] == " ":
+			gap = true
+			k += 1
+		# A space that falls on a chunk break is already shown by the dot.
+		if gap and not out.ends_with("·") and not out.ends_with("·["):
+			if out.ends_with("["):
+				out = out.substr(0, out.length() - 1) + " ["
+			else:
+				out += " "
+		out += ch
+		k += 1
 	return out
 
 
@@ -350,4 +377,60 @@ static func button(text: String, col: Color, font_size := 30) -> Button:
 	b.add_theme_stylebox_override("disabled", style(col.lerp(Color(0.8, 0.8, 0.8), 0.7), 26, 0, Color.WHITE, 0))
 	var pad := StyleBoxEmpty.new()
 	b.add_theme_stylebox_override("focus", pad)
+	springify(b)
 	return b
+
+
+# ---- Bouncy movement. Everything springs: buttons squish when pressed and wobble back,
+# things pop in with a little overshoot, letters land with a boing.
+
+## 0 at dt=0, overshoots past 1 (about 1.25), then settles at 1: a springy "pop".
+static func spring(dt: float) -> float:
+	if dt <= 0.0:
+		return 0.0
+	return 1.0 - exp(-7.0 * dt) * cos(16.0 * dt)
+
+
+## A hop that fades out: 0 at the start, bounces a few times, then rests at 0.
+static func hops(dt: float, height: float, rate := 9.0, fade := 3.0) -> float:
+	if dt <= 0.0:
+		return 0.0
+	return -absf(sin(dt * rate)) * height * exp(-dt * fade)
+
+
+## Squishy press: a button shrinks while held and springs back with a wobble.
+static func springify(b: BaseButton) -> void:
+	b.button_down.connect(func(): squish(b))
+	b.button_up.connect(func(): spring_back(b))
+
+
+static func squish(c: Control) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2(0.9, 0.84), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+static func spring_back(c: Control) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Pops a control in after `delay` seconds: grows from small with an overshoot.
+static func pop_in(c: Control, delay := 0.0, from := 0.4) -> void:
+	c.modulate.a = 0.0
+	var tw := c.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_callback(func(): c.pivot_offset = c.size / 2.0)
+	tw.tween_property(c, "modulate:a", 1.0, 0.1)
+	tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.55).from(Vector2(from, from)) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## A jelly wiggle (wrong tile): tips side to side and settles.
+static func jiggle(c: Control) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	for a in [0.28, -0.22, 0.14, -0.08, 0.0]:
+		tw.tween_property(c, "rotation", a, 0.06).set_trans(Tween.TRANS_SINE)

@@ -5,6 +5,86 @@
   "scene": "snow",
   "words": [
     {
+      "word": "tree",
+      "sentence": "We put lights on the tree.",
+      "decoys": [
+        "a",
+        "i",
+        "c"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "presents",
+      "sentence": "I wrapped the presents in red paper.",
+      "decoys": [
+        "z",
+        "a",
+        "c"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "elf",
+      "sentence": "The elf hid on the shelf.",
+      "decoys": [
+        "v",
+        "a",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "snow",
+      "sentence": "The snow is soft and cold.",
+      "decoys": [
+        "e",
+        "a",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "wish",
+      "sentence": "I made a wish on a star.",
+      "decoys": [
+        "c",
+        "e",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "toys",
+      "sentence": "My toys are under the bed.",
+      "decoys": [
+        "i",
+        "z",
+        "e"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "candy canes",
+      "sentence": "We hung candy canes on the tree.",
+      "decoys": [
+        "k",
+        "i",
+        "e"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "snowman",
+      "sentence": "We built a snowman with a carrot nose.",
+      "decoys": [
+        "e",
+        "u",
+        "i"
+      ],
+      "helpers": []
+    },
+    {
       "word": "holiday",
       "sentence": "Our favorite holiday is almost here.",
       "decoys": [
@@ -15,32 +95,32 @@
       "helpers": []
     },
     {
-      "word": "December",
-      "sentence": "It snows a lot in December.",
+      "word": "Grinch",
+      "sentence": "The Grinch has a very small heart.",
       "decoys": [
-        "s",
-        "k",
-        "u"
+        "g",
+        "e",
+        "t"
       ],
       "helpers": []
     },
     {
-      "word": "snowflake",
-      "sentence": "A snowflake landed on my nose.",
-      "decoys": [
-        "o",
-        "c",
-        "i"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "sleigh",
-      "sentence": "We rode a sleigh down the hill.",
+      "word": "sled",
+      "sentence": "We zoomed down the hill on a sled.",
       "decoys": [
         "a",
-        "y",
-        "e"
+        "i",
+        "t"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "Santa",
+      "sentence": "Santa brings presents on Christmas Eve.",
+      "decoys": [
+        "s",
+        "e",
+        "r"
       ],
       "helpers": []
     },
@@ -55,72 +135,22 @@
       "helpers": []
     },
     {
-      "word": "present",
-      "sentence": "I wrapped a present for my brother.",
-      "decoys": [
-        "z",
-        "a",
-        "i"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "celebrate",
-      "sentence": "We celebrate with music and cake.",
-      "decoys": [
-        "s",
-        "a",
-        "i"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "decorate",
-      "sentence": "Let's decorate the tree together.",
-      "decoys": [
-        "k",
-        "e",
-        "u"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "ornament",
-      "sentence": "She hung a gold ornament on the tree.",
-      "decoys": [
-        "e",
-        "i",
-        "u"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "candle",
-      "sentence": "Dad lit a candle on the table.",
-      "decoys": [
-        "e",
-        "k",
-        "l"
-      ],
-      "helpers": []
-    },
-    {
-      "word": "gingerbread",
-      "sentence": "We built a gingerbread house.",
-      "decoys": [
-        "j",
-        "e",
-        "u"
-      ],
-      "helpers": []
-    },
-    {
       "word": "Christmas",
-      "sentence": "Christmas is my favorite day.",
+      "sentence": "We open presents on Christmas morning.",
+      "decoys": [
+        "c",
+        "k",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "cookies",
+      "sentence": "We left cookies for Santa.",
       "decoys": [
         "k",
-        "s",
-        "e"
+        "y",
+        "u"
       ],
       "helpers": []
     }

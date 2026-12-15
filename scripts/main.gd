@@ -32,11 +32,9 @@ func _show_title() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 14)
 	box.add_child(v)
-	var name := Label.new()
+	var name := WavyTitle.new()
 	name.text = "Biscuit's Road Trip"
-	name.add_theme_font_size_override("font_size", 60)
-	name.add_theme_color_override("font_color", Color("d6336c"))
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.custom_minimum_size = Vector2(620, 84)
 	v.add_child(name)
 	var sub := Label.new()
 	sub.text = "Spell the words to fill up the tank!"
@@ -91,6 +89,11 @@ func _show_title() -> void:
 	v.add_child(ver)
 	Main.center_top(box, 70)
 	road.biscuit.set_for("wave", road.t, 2.5)
+	Game.pop_in(box, 0.0, 0.6)
+	var k := 0
+	for c in row.get_children():
+		Game.pop_in(c, 0.3 + k * 0.12)
+		k += 1
 
 
 func _next_week() -> void:
@@ -111,3 +114,24 @@ static func center_top(c: Control, top: float) -> void:
 	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	c.offset_top = top
+
+
+## The title, its letters bobbing in a slow wave.
+class WavyTitle extends Control:
+	var text := ""
+	var t := 0.0
+
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var fs := 60
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var x := (size.x - w) / 2.0
+		for i in text.length():
+			var ch := text[i]
+			var y := size.y * 0.72 + sin(t * 3.0 - i * 0.45) * 5.0
+			draw_string(font, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d6336c"))
+			x += font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

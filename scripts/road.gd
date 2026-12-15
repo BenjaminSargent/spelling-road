@@ -33,6 +33,21 @@ var _goal: Texture2D
 var _pump: Pump
 var _end_box: Control
 var _confetti: Array = []
+# Springs that make the car bouncy: body height, tilt (nose up is negative), Biscuit a beat
+# behind the car, the gas needle, the pump's wobble and the trip dots popping.
+var _body_y := 0.0
+var _body_v := 0.0
+var _tilt := 0.0
+var _tilt_v := 0.0
+var _rider_y := 0.0
+var _rider_v := 0.0
+var _last_speed := 0.0
+var _next_bump := 0.0
+var _fuel_shown := 1.0
+var _fuel_v := 0.0
+var _pump_wobble_t := -9.0
+var _dot_t := {}
+var _shown_done := 0
 
 
 func _ready() -> void:
@@ -76,8 +91,12 @@ func start(how: String) -> void:
 	done = 0
 	results.clear()
 	fuel = 0.55
+	_fuel_shown = 0.0
+	_dot_t.clear()
+	_shown_done = 0
 	speed = 0.0
 	state = "drive"
+	_jolt(-160.0, -0.6)
 	if mode == "warmup":
 		Game.say(Game.line("warmup_intro"))
 	elif mode == "test":
@@ -97,8 +116,40 @@ func road_y() -> float:
 	return size.y - 18.0
 
 
+func _springs(delta: float) -> void:
+	var dt := minf(delta, 0.05)
+	var accel := (speed - _last_speed) / maxf(delta, 0.001)
+	_last_speed = speed
+	# Speeding up tips the nose up; braking dips it down. Then it springs back level.
+	var tilt_target := clampf(-accel * 0.00035, -0.09, 0.09)
+	_tilt_v += ((tilt_target - _tilt) * 140.0 - _tilt_v * 8.0) * dt
+	_tilt += _tilt_v * dt
+	# Little bumps in the road while driving.
+	if speed > 40.0 and scroll >= _next_bump:
+		_body_v -= randf_range(70.0, 150.0) * speed / MAX_SPEED
+		_next_bump = scroll + randf_range(110.0, 300.0)
+	_body_v += (-_body_y * 170.0 - _body_v * 6.5) * dt
+	_body_y += _body_v * dt
+	# Biscuit is a softer spring riding on the car, so she bounces a beat later.
+	_rider_v += ((_body_y - _rider_y) * 80.0 - _rider_v * 5.0) * dt
+	_rider_y += _rider_v * dt
+	# The gas bar swings to its level and settles.
+	_fuel_v += ((fuel - _fuel_shown) * 90.0 - _fuel_v * 11.0) * dt
+	_fuel_shown += _fuel_v * dt
+	if done > _shown_done:
+		_dot_t[done - 1] = t
+	_shown_done = done
+
+
+## A jolt to the car: hop is up (negative), nose is a tip (positive dips the front).
+func _jolt(hop: float, nose: float) -> void:
+	_body_v += hop
+	_tilt_v += nose
+
+
 func _process(delta: float) -> void:
 	t += delta
+	_springs(delta)
 	match state:
 		"drive":
 			speed = move_toward(speed, MAX_SPEED, 260 * delta)
@@ -121,6 +172,8 @@ func _process(delta: float) -> void:
 			speed = clampf(dist * 2.2, 0.0, MAX_SPEED)
 			if dist < 2.0:
 				speed = 0.0
+				_jolt(70.0, 0.9)
+				_pump_wobble_t = t
 				if has_pump:
 					_open_pump()
 				else:
@@ -132,6 +185,7 @@ func _process(delta: float) -> void:
 			if fuel >= full:
 				state = "leaving"
 				Game.say(Game.line("vroom"))
+				_jolt(-170.0, -0.8)
 		"leaving":
 			speed = move_toward(speed, MAX_SPEED, 260 * delta)
 			if pump_x < -200:
@@ -309,7 +363,11 @@ func _draw() -> void:
 		draw_texture_rect(_goal, Rect2(Vector2(goal_x - gsz.x / 2, ground - gsz.y + 20 * gs), gsz), false)
 	if has_pump:
 		var psz := _pump_tex.get_size() * PUMP_SCALE
-		draw_texture_rect(_pump_tex, Rect2(Vector2(pump_x - psz.x / 2, ground - psz.y + 8), psz), false)
+		var pdt := t - _pump_wobble_t
+		var sway := sin(pdt * 14.0) * 0.07 * exp(-pdt * 3.0) if pdt > 0.0 else 0.0
+		draw_set_transform(Vector2(pump_x, ground + 8), sway)
+		draw_texture_rect(_pump_tex, Rect2(Vector2(-psz.x / 2, -psz.y), psz), false)
+		draw_set_transform(Vector2.ZERO)
 
 	_draw_car()
 	if state != "idle":
@@ -320,28 +378,43 @@ func _draw() -> void:
 
 func _draw_car() -> void:
 	var csz := _car.get_size() * CAR_SCALE
-	var bob := sin(t * 18.0) * 1.5 if speed > 5 else 0.0
-	var pos := Vector2(car_x() - csz.x / 2, road_y() - csz.y + 4 + bob)
+	# A soft shadow that shrinks when the car hops.
+	var lift := clampf(-_body_y / 30.0, 0.0, 1.0)
+	draw_set_transform(Vector2(car_x(), road_y() - 2), 0.0, Vector2(1.0 - lift * 0.25, 0.1))
+	draw_circle(Vector2.ZERO, csz.x * 0.42, Color(0, 0, 0, 0.12 - lift * 0.05))
+	# The car squashes when it lands and stretches when it hops, tipping around its wheels.
+	var stretch := clampf(-_body_v * 0.0011, -0.12, 0.12)
+	var purr := sin(t * 22.0) * 0.006 if speed > 5 else sin(t * 9.0) * 0.004
+	var sc := Vector2(1.0 - stretch * 0.6, 1.0 + stretch + purr)
+	draw_set_transform(Vector2(car_x(), road_y() + 4 + _body_y), _tilt, sc)
+	var pos := Vector2(-csz.x / 2, -csz.y)
 	draw_texture_rect(_car, Rect2(pos, csz), false)
 	# Biscuit sits in the driver's seat; the car's door is drawn back over her legs.
 	var seat := pos + Vector2(0.45, 0.47) * csz
-	Biscuit.draw(self, seat + Vector2(0, 52), 1.25, t, biscuit.get_mood(t), Game.is_speaking())
+	var m := biscuit.get_mood(t)
+	var ride := clampf(_rider_y - _body_y, -14.0, 14.0) + Biscuit.hop(m, t) * 0.6
+	Biscuit.draw(self, seat + Vector2(0, 52 + ride), 1.25, t, m, Game.is_speaking())
 	var door_top := 0.47
 	var src := Rect2(0, _car.get_height() * door_top, _car.get_width(), _car.get_height() * (1.0 - door_top))
 	draw_texture_rect_region(_car, Rect2(pos + Vector2(0, csz.y * door_top), csz * Vector2(1, 1.0 - door_top)), src)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_hud() -> void:
 	var font := get_theme_default_font()
 	# Gas gauge, top left.
 	var g := Rect2(20, 18, 260, 64)
+	var pulse := 1.0 + (0.05 * absf(sin(t * 6.0)) if fuel < 0.25 else 0.0)
+	draw_set_transform(g.get_center() * (1.0 - pulse), 0.0, Vector2(pulse, pulse))
 	draw_style_box(Game.style(Color(1, 1, 1, 0.92), 20, 3, Color("8fd3f4"), 4), g)
 	draw_string(font, g.position + Vector2(16, 42), "GAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Game.INK)
 	var bar := Rect2(g.position + Vector2(84, 20), Vector2(156, 26))
 	draw_style_box(Game.style(Color("e9ecef"), 13, 0, Color.WHITE, 0), bar)
 	var col := Color("e03131") if fuel < 0.25 else (Color("f59f00") if fuel < 0.5 else Game.GO)
-	if fuel > 0.02:
-		draw_style_box(Game.style(col, 13, 0, Color.WHITE, 0), Rect2(bar.position, Vector2(bar.size.x * fuel, bar.size.y)))
+	var level := clampf(_fuel_shown, 0.0, 1.06)
+	if level > 0.02:
+		draw_style_box(Game.style(col, 13, 0, Color.WHITE, 0), Rect2(bar.position, Vector2(bar.size.x * level, bar.size.y)))
+	draw_set_transform(Vector2.ZERO)
 
 	# Trip progress, top right: a pump dot per word, filled when spelled.
 	if total == 0:
@@ -355,6 +428,9 @@ func _draw_hud() -> void:
 	draw_line(Vector2(x0, y), Vector2(x1, y), Color("ced4da"), 6, true)
 	for i in total:
 		var dx := x0 + (x1 - x0) * (i + 0.5) / total
-		draw_circle(Vector2(dx, y), 9, Game.GO if i < done else Color("adb5bd"))
+		var r := 9.0 * (Game.spring(t - _dot_t[i]) if _dot_t.has(i) and t - _dot_t[i] < 1.0 else 1.0)
+		if _dot_t.has(i) and t - _dot_t[i] < 1.0:
+			draw_circle(Vector2(dx, y), 9, Color("adb5bd"))
+		draw_circle(Vector2(dx, y), r, Game.GO if i < done else Color("adb5bd"))
 	var gx := p.end.x - 30
 	draw_texture_rect(_goal, Rect2(gx - 22, y - 24, 44, 44), false)

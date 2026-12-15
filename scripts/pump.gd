@@ -57,6 +57,11 @@ func _ready() -> void:
 	add_child(content)
 	resized.connect(_layout)
 	_layout()
+	pivot_offset = size / 2.0
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector2.ONE, 0.6).from(Vector2(0.82, 0.82)) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "modulate:a", 1.0, 0.15).from(0.0)
 	var st := Game.word_state(w)
 	if mode in ["test", "warmup"]:
 		_type()
@@ -87,7 +92,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.15, 0.25, 0.35))
 	var r := _panel_rect()
 	draw_style_box(Game.style(Game.PAGE, 36, 6, Color("8fd3f4"), 10), r)
-	Biscuit.draw(self, Vector2(r.position.x + 105, r.end.y - 20), 1.6, t, biscuit.get_mood(t), Game.is_speaking())
+	var m := biscuit.get_mood(t)
+	Biscuit.draw(self, Vector2(r.position.x + 105, r.end.y - 20 + Biscuit.hop(m, t)), 1.6, t, m, Game.is_speaking())
 
 
 func _clear() -> void:
@@ -96,6 +102,17 @@ func _clear() -> void:
 	_cards.clear()
 	word_view = null
 	helper_view = null
+
+
+## Pops each piece of a new screen in, one after another. Containers in `skip` stay put
+## (their own children pop instead).
+func _pop_children(skip: Array = []) -> void:
+	var i := 0
+	for c in content.get_children():
+		if c in skip or c.is_queued_for_deletion():
+			continue
+		Game.pop_in(c, i * 0.07)
+		i += 1
 
 
 func _label(text: String, fs: int, col := Game.INK) -> Label:
@@ -131,6 +148,24 @@ func _picture(i: int, side: float) -> TextureRect:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return tr
+
+
+## The word's letters with no spaces ("candy canes" -> "candycanes"): what the tiles spell.
+func _target() -> String:
+	return w.word.replace(" ", "")
+
+
+## Letters in tile order, with the word's spaces put back.
+func _with_spaces(letters: String) -> String:
+	var out := ""
+	var k := 0
+	for ch in w.word:
+		if ch == " ":
+			out += " "
+		elif k < letters.length():
+			out += letters[k]
+			k += 1
+	return out
 
 
 ## Her chosen helper (or the only one), or {} when the word has none.
@@ -233,6 +268,9 @@ func _pick() -> void:
 	buttons.add_child(ok)
 	Game.say([w.word, Game.line("pick")])
 	biscuit.set_for("think", t, 2.5)
+	_pop_children([row])
+	for i in _cards.size():
+		Game.pop_in(_cards[i], 0.1 + i * 0.1)
 
 
 func _on_card(i: int) -> void:
@@ -283,6 +321,7 @@ func _learn() -> void:
 	_wobble()
 	if word_view:
 		word_view.wobble(7.0)
+	_pop_children()
 
 
 # ------------------------------------------------------------------ spell (tiles)
@@ -314,7 +353,7 @@ func _spell() -> void:
 	flow.add_theme_constant_override("v_separation", 12)
 	content.add_child(flow)
 	var letters: Array = []
-	for ch in w.word:
+	for ch in _target():
 		letters.append(ch)
 	for d in w.get("decoys", []):
 		letters.append(d)
@@ -330,6 +369,9 @@ func _spell() -> void:
 		r.add_child(_button("Undo", Color("9aa5b1"), 26, 150, 60, _undo))
 		content.add_child(r)
 	Game.say([w.word, Game.line("ready" if errorless else "recall")])
+	_pop_children([flow])
+	for k in tiles.size():
+		Game.pop_in(tiles[k], 0.2 + k * 0.035)
 
 
 func _tile(ch: String, side: float) -> Button:
@@ -345,16 +387,17 @@ func _tile(ch: String, side: float) -> Button:
 	b.add_theme_stylebox_override("pressed", Game.style(Color("f3ead8"), 18, 3, Color("c9b79c"), 1))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.set_meta("letter", ch)
+	Game.springify(b)
 	return b
 
 
 func _on_tile(b: Button) -> void:
-	if phase != "spell" or placed.size() >= w.word.length():
+	if phase != "spell" or placed.size() >= _target().length():
 		return
 	var ch: String = b.get_meta("letter")
-	if errorless and ch != w.word[placed.size()]:
+	if errorless and ch != _target()[placed.size()]:
 		_wrong_taps += 1
-		_shake(b)
+		Game.jiggle(b)
 		biscuit.set_for("encourage", t, 1.2)
 		# Every other wrong tap, a hint: her helper again.
 		if _wrong_taps % 2 == 1:
@@ -362,28 +405,20 @@ func _on_tile(b: Button) -> void:
 			Game.say([Game.line("not_that"), h.say if not h.is_empty() else w.word])
 		return
 	placed.append(b)
-	b.modulate.a = 0.0
+	b.self_modulate.a = 0.0  # (not modulate: a pop-in may still be tweening that)
 	b.disabled = true
 	slots.letters = placed.map(func(x): return x.get_meta("letter"))
-	if placed.size() == w.word.length():
-		_check("".join(slots.letters))
+	if placed.size() == _target().length():
+		_check(_with_spaces("".join(slots.letters)))
 
 
 func _undo() -> void:
 	if errorless or placed.is_empty() or phase != "spell":
 		return
 	var b: Button = placed.pop_back()
-	b.modulate.a = 1.0
+	b.self_modulate.a = 1.0
 	b.disabled = false
 	slots.letters = placed.map(func(x): return x.get_meta("letter"))
-
-
-func _shake(b: Control) -> void:
-	var tw := create_tween()
-	var x := b.position.x
-	for k in 4:
-		tw.tween_property(b, "position:x", x + (10 if k % 2 == 0 else -10), 0.05)
-	tw.tween_property(b, "position:x", x, 0.05)
 
 
 # ------------------------------------------------------------------ type (tests)
@@ -418,18 +453,26 @@ func _type() -> void:
 	var r2 := _row(16)
 	keys.add_child(r2)
 	r2.add_child(_button("Back", Color("9aa5b1"), 26, 150, 62, _on_back))
+	r2.add_child(_button("space", Color("c9b79c"), 26, 220, 62, _on_key.bind(" ")))
 	var done := _button("Done", Game.GO, 30, 200, 62, _on_done)
 	done.name = "done"
 	done.disabled = true
 	r2.add_child(done)
 	Game.say([w.word, w.sentence, w.word])
+	_pop_children([keys])
+	var k := 0
+	for r in keys.get_children():
+		for b in r.get_children():
+			Game.pop_in(b, 0.15 + k * 0.012)
+			k += 1
 
 
 func _on_key(ch: String) -> void:
-	if phase != "type" or typed.length() >= 20:
+	if phase != "type" or typed.length() >= 20 or (ch == " " and (typed == "" or typed.ends_with(" "))):
 		return
 	typed += ch
 	_typed_changed()
+	typed_view.pop_last()
 
 
 func _on_back() -> void:
@@ -441,10 +484,11 @@ func _on_back() -> void:
 func _typed_changed() -> void:
 	typed_view.marked = typed
 	typed_view.font_size = _fit_size(typed, typed_view.size.x - 20, 64)
-	content.find_child("done", true, false).disabled = typed == ""
+	content.find_child("done", true, false).disabled = typed.strip_edges() == ""
 
 
 func _on_done() -> void:
+	typed = typed.strip_edges()
 	if phase != "type" or typed == "":
 		return
 	phase = "check"
@@ -494,6 +538,7 @@ func _oops() -> void:
 		say.append(h.say)
 	Game.say(say)
 	_wobble()
+	_pop_children()
 
 
 # ------------------------------------------------------------------ pieces
@@ -505,9 +550,13 @@ class Card extends Control:
 	var selected := false
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
-			pressed.emit()
+			if e.pressed:
+				Game.squish(self)
+			else:
+				Game.spring_back(self)
+				pressed.emit()
 
 	func _process(_d: float) -> void:
 		queue_redraw()
@@ -529,31 +578,57 @@ class SlotsView extends Control:
 	var letters: Array = []
 	var mask: Array = []
 	var good := false
+	var t := 0.0
+	var _pop_t := {}      # box index -> when its letter landed
+	var _good_t := -1.0
+	var _shown := 0
 
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 			accept_event()
 			tapped.emit()
 
-	func _process(_d: float) -> void:
+	func _process(d: float) -> void:
+		t += d
+		if letters.size() > _shown:
+			_pop_t[letters.size() - 1] = t
+		_shown = letters.size()
+		if good and _good_t < 0.0:
+			_good_t = t
 		queue_redraw()
 
 	func _draw() -> void:
-		var n := word.length()
+		var n := word.replace(" ", "").length()
+		var spaces := word.length() - n
 		var gap := 8.0
-		var box := minf(76.0, (size.x - gap * (n - 1)) / n)
-		var x0 := (size.x - (box * n + gap * (n - 1))) / 2.0
+		var box := minf(76.0, (size.x - gap * (n - 1)) / (n + spaces * 0.6))
+		var x0 := (size.x - (box * (n + spaces * 0.6) + gap * (n - 1))) / 2.0
 		var font := get_theme_default_font()
 		var fs := int(box * 0.72)
-		for i in n:
-			var r := Rect2(x0 + i * (box + gap), (size.y - box * 1.15) / 2.0, box, box * 1.15)
+		var x := x0
+		var i := -1
+		for wi in word.length():
+			if word[wi] == " ":
+				x += box * 0.6
+				continue
+			i += 1
+			var r := Rect2(x, (size.y - box * 1.15) / 2.0, box, box * 1.15)
+			x += box + gap
+			if _good_t >= 0.0:
+				# Spelled it! The boxes do a wave.
+				r.position.y += Game.hops(t - _good_t - i * 0.06, 22.0)
 			var edge := Color("c9b79c")
-			if i < mask.size() and mask[i]:
+			if wi < mask.size() and mask[wi]:
 				edge = Game.TRICKY
 			if good:
 				edge = Game.GO
 			var fill := Color("fffdf6") if i < letters.size() else Color(1, 1, 1, 0.5)
 			draw_style_box(Game.style(fill, 14, 4 if i == letters.size() else 3, edge, 0), r)
 			if i < letters.size():
-				draw_string(font, Vector2(r.position.x, r.position.y + r.size.y * 0.72), letters[i],
+				# Each letter lands with a boing.
+				var sc := Game.spring(t - _pop_t.get(i, -9.0))
+				var c := r.get_center()
+				draw_set_transform(c, 0.0, Vector2(sc, sc))
+				draw_string(font, Vector2(-r.size.x / 2, r.size.y * 0.22), letters[i],
 					HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Game.INK)
+				draw_set_transform(Vector2.ZERO)

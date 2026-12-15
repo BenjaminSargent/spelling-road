@@ -1,0 +1,128 @@
+{
+  "id": "2026-12-holiday",
+  "title": "Holiday Words",
+  "destination": "the North Pole",
+  "scene": "snow",
+  "words": [
+    {
+      "word": "holiday",
+      "sentence": "Our favorite holiday is almost here.",
+      "decoys": [
+        "a",
+        "e",
+        "y"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "December",
+      "sentence": "It snows a lot in December.",
+      "decoys": [
+        "s",
+        "k",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "snowflake",
+      "sentence": "A snowflake landed on my nose.",
+      "decoys": [
+        "o",
+        "c",
+        "i"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "sleigh",
+      "sentence": "We rode a sleigh down the hill.",
+      "decoys": [
+        "a",
+        "y",
+        "e"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "reindeer",
+      "sentence": "The reindeer has a shiny red nose.",
+      "decoys": [
+        "a",
+        "i",
+        "e"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "present",
+      "sentence": "I wrapped a present for my brother.",
+      "decoys": [
+        "z",
+        "a",
+        "i"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "celebrate",
+      "sentence": "We celebrate with music and cake.",
+      "decoys": [
+        "s",
+        "a",
+        "i"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "decorate",
+      "sentence": "Let's decorate the tree together.",
+      "decoys": [
+        "k",
+        "e",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "ornament",
+      "sentence": "She hung a gold ornament on the tree.",
+      "decoys": [
+        "e",
+        "i",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "candle",
+      "sentence": "Dad lit a candle on the table.",
+      "decoys": [
+        "e",
+        "k",
+        "l"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "gingerbread",
+      "sentence": "We built a gingerbread house.",
+      "decoys": [
+        "j",
+        "e",
+        "u"
+      ],
+      "helpers": []
+    },
+    {
+      "word": "Christmas",
+      "sentence": "Christmas is my favorite day.",
+      "decoys": [
+        "k",
+        "s",
+        "e"
+      ],
+      "helpers": []
+    }
+  ]
+}
