@@ -72,7 +72,28 @@
         "i",
         "e"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Canes has a magic E!",
+          "say": "Canes has a magic E! It makes the A say its name. Candy canes, not candy cans!",
+          "picture": "a candy cane wearing a wizard hat and waving a sparkly magic wand, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "candy ca-NE-s",
+          "say": "Candy. Kah. NEE. Sss! Don't forget the E!",
+          "picture": "a cheerful candy cane with a bandage on its knee, kneeling and giggling, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "candy CANE-s",
+          "say": "A whole cane is hiding in canes! Cane, plus S.",
+          "picture": "a happy grandpa walking with a red and white striped candy cane as his walking cane, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "candy cans",
+      "why": "She left off the silent E, so canes came out as cans."
     },
     {
       "word": "snowman",
@@ -82,7 +103,28 @@
         "u",
         "i"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Snow plus man. Don't stop at snow!",
+          "say": "Snowman is snow plus man. Don't stop at snow, keep going to man!",
+          "picture": "a snowman holding up a big sign with a plus sign on it, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "snow-MAN",
+          "say": "Snow. MAN! Oh man, a snowman!",
+          "picture": "a surprised snowman with his twig hands on his cheeks, mouth wide open, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "s-NOW-man",
+          "say": "Now is hiding in snowman! S, now, man.",
+          "picture": "a snowman looking at a big wristwatch, in a hurry, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "snow",
+      "why": "She stopped after snow and left off man."
     },
     {
       "word": "holiday",
@@ -112,7 +154,28 @@
         "i",
         "t"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Sled stops at D. No E at the end!",
+          "say": "Sled stops at the D. No E at the end! S, L, E, D.",
+          "picture": "a wooden sled stopping in the snow at a red stop sign, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "sl-E-d",
+          "say": "Sl. Eh. D. Just one E, in the middle!",
+          "picture": "one happy letter E riding in the middle of a wooden sled, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "s-LED",
+          "say": "The sled is led by a puppy! S, then led.",
+          "picture": "a happy puppy pulling a wooden sled with a rope through the snow, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "slede",
+      "why": "She added an E at the end that isn't there."
     },
     {
       "word": "Santa",
@@ -122,7 +185,28 @@
         "e",
         "r"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Santa has an N. Sannnn-ta!",
+          "say": "Santa has an N in the middle. Hum it: Sannnnnnn. Ta!",
+          "picture": "Santa Claus with a big shiny letter N on his belt buckle, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "SAN-ta",
+          "say": "SANNNN! Ta! Hear the N?",
+          "picture": "Santa Claus singing loudly with his mouth wide open and music notes around him, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "S-ANT-a",
+          "say": "There's an ant in Santa! S, ant, A.",
+          "picture": "a tiny ant wearing a Santa hat, waving hello, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "sata",
+      "why": "She missed the N in the middle."
     },
     {
       "word": "reindeer",
@@ -132,7 +216,28 @@
         "i",
         "e"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Rein plus deer!",
+          "say": "Reindeer is rein plus deer. Reins are the straps Santa holds.",
+          "picture": "a reindeer wearing red leather reins on its harness, smiling, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "r-E-I-ndeer",
+          "say": "Rrr. Ee! Eye! N. Deer!",
+          "picture": "a silly reindeer winking and pointing at its big eye, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "rein-DEER",
+          "say": "A deer is hiding in reindeer! Rein, deer.",
+          "picture": "a reindeer playing hide and seek behind a snowy pine tree, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "randier",
+      "why": "She wrote the long A sound as A instead of EI, and mixed up the end."
     },
     {
       "word": "Christmas",
@@ -142,7 +247,28 @@
         "k",
         "u"
       ],
-      "helpers": []
+      "helpers": [
+        {
+          "kind": "catchphrase",
+          "show": "Christmas hides a quiet H and a quiet T!",
+          "say": "Christmas has two quiet letters: an H after the C, and a T in the middle. Shh!",
+          "picture": "a cute Christmas tree with a face, holding a finger to its lips saying shh, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "silly",
+          "show": "C-H-ris-T-mas",
+          "say": "Kuh. Huh. Riss. T! Mas.",
+          "picture": "two balloons shaped like the letters H and T tied to a wrapped Christmas present, cute cartoon, children's book style, bright cheerful colors, simple background"
+        },
+        {
+          "kind": "hidden",
+          "show": "CHRIS-tmas",
+          "say": "Chris is hiding in Christmas! Chris, then T, mas.",
+          "picture": "a smiling boy peeking out from behind a big wrapped Christmas present, cute cartoon, children's book style, bright cheerful colors, simple background"
+        }
+      ],
+      "warmup": "crismas",
+      "why": "She missed the quiet H after the C and the quiet T."
     },
     {
       "word": "cookies",

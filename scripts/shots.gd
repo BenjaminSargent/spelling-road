@@ -26,7 +26,7 @@ static func run(main: Control) -> void:
 	for pair in [["surprise", "suprise"], ["holiday", "holaday"], ["December", "desember"], ["sleigh", "slay"], ["friend", "frend"], ["candle", "candel"]]:
 		print(pair[0], " / ", pair[1], " -> ", Game.mark_from_mask(pair[0], Game.error_mask(pair[0], pair[1])))
 	print("candy canes / candy kanes -> ", Game.mark_from_mask("candy canes", Game.error_mask("candy canes", "candy kanes")))
-	print("spaced helper: ", Game.helper_marked("candy canes", "candy-CANES"), "  ", Game.helper_marked("candy canes", "CAN-dy canes"))
+	print("spaced helper: ", Game.helper_marked("candy canes", "candy-CANES"), "  ", Game.helper_marked("candy canes", "CAN-dy canes"), "  ", Game.helper_marked("candy canes", "candy CANE-s"), "  ", Game.helper_marked("candy canes", "candy ca-NE-s"))
 	print("helper: ", Game.helper_marked("surprise", "sur-PRISE"), "  ", Game.helper_marked("December", "Dec-EMBER"),
 		"  bad: '", Game.helper_marked("holiday", "HOLLY-day"), "'")
 
@@ -108,7 +108,12 @@ static func run(main: Control) -> void:
 	var cp := Pump.make(cc, "learn")
 	road.add_child(cp)
 	road._pump = cp
-	await wait.call(0.3)
+	await wait.call(1.0)
+	await shot.call("09a_candy_canes_pick")
+	cp._on_card(1)
+	cp._on_picked()
+	await wait.call(1.6)
+	await shot.call("09b_candy_canes_learn")
 	cp._spell()
 	await wait.call(0.15)
 	# Tap the first tile while the tiles are still popping in: it must stay gone.
@@ -129,6 +134,14 @@ static func run(main: Control) -> void:
 	print("candy canes with spaces: '", cp._with_spaces("candycanes"), "'")
 	cp.queue_free()
 	road._pump = null
+	for x in Game.words():
+		if x.word == "Christmas":
+			Game.word_state(x).pick = 1
+			var xp := Pump.make(x, "learn")
+			road.add_child(xp)
+			await wait.call(1.5)
+			await shot.call("11a_christmas_learn")
+			xp.queue_free()
 	# The car mid-hop, leaving a pump.
 	road.state = "drive"
 	road.has_pump = false

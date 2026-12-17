@@ -232,16 +232,20 @@ static func helper_marked(word: String, show: String) -> String:
 	word = word.replace(" ", "")
 	var chunks := show.split("-", false)
 	for c in chunks.size():
-		var chunk: String = chunks[c]
-		var only := ""
-		for ch in chunk:
-			if ch.to_lower() != ch.to_upper():
-				only += ch
-		var loud := only.length() > 0 and only == only.to_upper() and only != word.substr(k, only.length())
 		if c > 0:
 			out += "·"
-		out += ("[" if loud else "") + word.substr(k, only.length()) + ("]" if loud else "")
-		k += only.length()
+		# A space inside a chunk ("candy CANE") splits it too, but shows as a space.
+		var parts: PackedStringArray = (chunks[c] as String).split(" ", false)
+		for j in parts.size():
+			var only := ""
+			for ch in parts[j]:
+				if ch.to_lower() != ch.to_upper():
+					only += ch
+			var loud := only.length() > 0 and only == only.to_upper() and only != word.substr(k, only.length())
+			if j > 0:
+				out += " "
+			out += ("[" if loud else "") + word.substr(k, only.length()) + ("]" if loud else "")
+			k += only.length()
 	if spaced.contains(" "):
 		out = _respace(spaced, out)
 	return out
@@ -252,6 +256,11 @@ static func _respace(spaced: String, marked: String) -> String:
 	var out := ""
 	var k := 0
 	for ch in marked:
+		if ch == " ":
+			out += " "
+			while k < spaced.length() and spaced[k] == " ":
+				k += 1
+			continue
 		if ch in ["[", "]", "·"]:
 			out += ch
 			continue
