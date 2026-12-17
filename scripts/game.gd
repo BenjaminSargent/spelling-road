@@ -107,7 +107,7 @@ func warmed_up() -> bool:
 
 ## The warm-up results as text to send: one "word = what she wrote" line per word.
 func warmup_report() -> String:
-	var lines := ["Road Trip warm-up: " + week.id]
+	var lines := ["Road Trip warm-up: %s  (version %s)" % [week.id, version()]]
 	for w in words():
 		var a := warmup_of(w)
 		lines.append("%s = %s%s" % [w.word, a, "  (right)" if a.to_lower() == w.word.to_lower() else ""])
@@ -372,6 +372,11 @@ static func style(col: Color, radius := 24, border := 0, border_col := Color.WHI
 
 
 ## A big round friendly button.
+## The game's version, e.g. "1.10" (set by tools/publish_web.sh).
+static func version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "dev"))
+
+
 static func button(text: String, col: Color, font_size := 30) -> Button:
 	var b := Button.new()
 	b.text = text

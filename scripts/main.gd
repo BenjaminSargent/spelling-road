@@ -82,10 +82,10 @@ func _show_title() -> void:
 			send.text = "Sent / copied!")
 		v.add_child(send)
 	var ver := Label.new()
-	ver.text = "v" + str(ProjectSettings.get_setting("application/config/version", "dev"))
-	ver.add_theme_font_size_override("font_size", 16)
-	ver.add_theme_color_override("font_color", Color(0.4, 0.4, 0.4, 0.7))
-	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver.text = "Version " + Game.version()
+	ver.add_theme_font_size_override("font_size", 22)
+	ver.add_theme_color_override("font_color", Game.SOFT_INK)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(ver)
 	Main.center_top(box, 70)
 	road.biscuit.set_for("wave", road.t, 2.5)
