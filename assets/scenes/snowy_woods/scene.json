@@ -1,0 +1,69 @@
+{
+  "name": "Snowy Woods",
+  "sky": [
+    "#8fd0f2",
+    "#e6f7ff"
+  ],
+  "weather": "snow",
+  "layers": [
+    {
+      "clouds": "#ffffff",
+      "speed": 0.03,
+      "drift": 8
+    },
+    {
+      "file": "far.png",
+      "speed": 0.07,
+      "bottom": 130,
+      "height": 200
+    },
+    {
+      "ground": "#eef6fb",
+      "height": 140
+    },
+    {
+      "file": "hills.png",
+      "speed": 0.22,
+      "bottom": 60,
+      "height": 190
+    },
+    {
+      "file": "trees.png",
+      "speed": 0.45,
+      "bottom": 18,
+      "height": 190
+    },
+    {
+      "file": "near.png",
+      "speed": 0.85,
+      "bottom": -4,
+      "height": 64
+    }
+  ],
+  "props": [
+    {
+      "file": "snowman.png",
+      "action": "hop",
+      "burst": "snow",
+      "say": "Hi, Mister Snowman!"
+    },
+    {
+      "file": "penguin.png",
+      "action": "spin",
+      "burst": "hearts",
+      "say": "Wheee! A spinning penguin!"
+    },
+    {
+      "file": "bunny.png",
+      "action": "hop",
+      "burst": "stars",
+      "say": "Hop, hop, little bunny!"
+    },
+    {
+      "file": "mailbox.png",
+      "action": "grow",
+      "burst": "letters",
+      "say": "You've got mail!"
+    }
+  ]
+}

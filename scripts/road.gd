@@ -60,6 +60,21 @@ var _still_t := 0.0       # seconds parked while she could be driving (for the h
 var _hint_said_t := -99.0
 var _pump_used := false   # the pump on screen has been used (drive away from it)
 var autopilot := false    # self-test: drives itself
+# Scenery: the scene on screen, and the next one while it drives in. A new scene comes
+# every SCENE_EVERY pumps.
+const SCENE_EVERY := 3
+var scenery: Scenery
+var _incoming: Scenery
+var _reveal_from := 0.0   # scroll when the new scene started driving in
+var _scene_ids: Array = []
+var _scene_i := 0
+var _pumps_here := 0
+# Things by the road she can tap, and what pops out of them.
+var _props: Array = []    # {tex, info, x, hit_t}
+var _next_prop := 600.0   # scroll at which the next prop appears
+var _parts: Array = []    # little flying bits: {kind, p, v, r, spin, life, age, c}
+var _weather_due := 0.0
+var _said_t := -99.0
 
 
 func _ready() -> void:
@@ -69,6 +84,49 @@ func _ready() -> void:
 	_car = load("res://assets/art/car.png")
 	_pump_tex = load("res://assets/art/pump.png")
 	_goal = _load_art("goal_" + scene, "goal_snow")
+	_scene_ids = Scenery.scene_ids()
+	if not _scene_ids.is_empty():
+		# The week can name its first scene; otherwise start at the top of the list.
+		_scene_i = maxi(0, _scene_ids.find(scene))
+		scenery = Scenery.make(self, _scene_ids[_scene_i])
+		add_child(scenery)
+
+
+func road_top() -> float:
+	return size.y - 76.0
+
+
+## Drives a new scene in from the right (the next one in the list).
+func next_scene() -> void:
+	if _scene_ids.size() < 2 or _incoming:
+		return
+	_scene_i = (_scene_i + 1) % _scene_ids.size()
+	_incoming = Scenery.make(self, _scene_ids[_scene_i])
+	add_child(_incoming)
+	move_child(_incoming, scenery.get_index() + 1)
+	_incoming.begin_reveal()
+	_reveal_from = scroll
+	_pumps_here = 0
+
+
+func _update_reveal() -> void:
+	if _incoming == null:
+		return
+	# The soft edge moves with the road: she drives into the new scene.
+	var e := 1.0 + Scenery.SOFT - (scroll - _reveal_from) / (size.x * 0.9)
+	_incoming.set_edge(e)
+	if e < -Scenery.SOFT:
+		scenery.queue_free()
+		scenery = _incoming
+		scenery.end_reveal()
+		_incoming = null
+
+
+## The scene new props and weather come from (the incoming one, once it starts).
+func _scene_now() -> Dictionary:
+	if _incoming:
+		return _incoming.scene
+	return scenery.scene if scenery else {}
 
 
 static func _load_art(name: String, fallback: String) -> Texture2D:
@@ -112,6 +170,9 @@ func start(how: String) -> void:
 	_still_t = 0.0
 	_hint_said_t = t
 	has_pump = false
+	_props.clear()
+	_next_prop = scroll + 500.0
+	_pumps_here = 0
 	_jolt(-160.0, -0.6)
 	if mode == "warmup":
 		Game.say(Game.line("warmup_intro"))
@@ -133,6 +194,9 @@ func road_y() -> float:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _tap_prop(e.position):
+		accept_event()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if not e.pressed and _dragging and state == "drive":
 			# A flick to the right launches the car, and it coasts.
@@ -198,6 +262,9 @@ func _jolt(hop: float, nose: float) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	_springs(delta)
+	_update_reveal()
+	_update_props(delta)
+	_update_parts(delta)
 	match state:
 		"drive":
 			speed = _drive_speed(delta)
@@ -246,6 +313,9 @@ func _process(delta: float) -> void:
 			if fuel >= full:
 				state = "drive"
 				_still_t = 0.0
+				_pumps_here += 1
+				if _pumps_here >= SCENE_EVERY and not queue.is_empty():
+					next_scene()
 				Game.say(Game.line("vroom"))
 				_jolt(-120.0, -0.4)
 	scroll += speed * delta
@@ -400,20 +470,24 @@ func reset() -> void:
 	has_pump = false
 	speed = 0.0
 	state = "idle"
+	_props.clear()
 
 
 # ------------------------------------------------------------------ drawing
 
 func _draw() -> void:
-	# Scenery: the backdrop fills the height and scrolls left.
-	var s := size.y / _backdrop.get_height()
-	var tw := _backdrop.get_width() * s
-	var off := fmod(scroll, tw)
-	var x := -off
-	while x < size.x:
-		draw_texture_rect(_backdrop, Rect2(x, 0, tw + 1, size.y), false)
-		x += tw
+	if scenery == null:
+		# No scenes: the old single backdrop picture.
+		var s := size.y / _backdrop.get_height()
+		var tw := _backdrop.get_width() * s
+		var x := -fmod(scroll, tw)
+		while x < size.x:
+			draw_texture_rect(_backdrop, Rect2(x, 0, tw + 1, size.y), false)
+			x += tw
+	else:
+		_draw_road()
 	var ground := road_y() - 46
+	_draw_props()
 
 	if has_goal:
 		var gs := 2.2
@@ -428,12 +502,206 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 
 	_draw_car()
+	_draw_parts()
 	if state == "drive" and _still_t > 1.2 and not autopilot:
 		_draw_drag_hint()
 	if state != "idle":
 		_draw_hud()
 	for c in _confetti:
 		draw_rect(Rect2(c.p, Vector2(10, 6)), c.c)
+
+
+## The road itself: grey with a pale edge and yellow dashes that roll by.
+func _draw_road() -> void:
+	var top := road_top()
+	draw_rect(Rect2(0, top, size.x, size.y - top), Color("6f737a"))
+	draw_rect(Rect2(0, top, size.x, 7), Color("a3a8ae"))
+	draw_rect(Rect2(0, top + 7, size.x, 3), Color("5d6168"))
+	var y := top + 44
+	var x := -fposmod(scroll, 120.0)
+	while x < size.x:
+		draw_rect(Rect2(x, y, 64, 7), Color("f4d35e"))
+		x += 120.0
+
+
+# ------------------------------------------------------------------ props
+
+const PROP_SCALE := 1.45
+
+
+func _update_props(delta: float) -> void:
+	for p in _props:
+		p.x -= speed * delta
+	_props = _props.filter(func(p): return p.x > -200)
+	var info: Array = _scene_now().get("props", [])
+	if info.is_empty() or scroll < _next_prop or state != "drive":
+		return
+	# Not on top of a pump or the goal.
+	if (has_pump and pump_x > size.x - 260) or (has_goal and goal_x > size.x - 300):
+		_next_prop = scroll + 120.0
+		return
+	var pick: Dictionary = info[randi() % info.size()]
+	# Try not to repeat the last one.
+	if info.size() > 1 and not _props.is_empty() and _props[-1].info == pick:
+		pick = info[(info.find(pick) + 1) % info.size()]
+	var sid: String = _incoming.id if _incoming else scenery.id
+	var tex := Scenery.texture(sid, pick.file)
+	if tex:
+		_props.append({"tex": tex, "info": pick, "x": size.x + 90.0, "hit_t": -99.0})
+	_next_prop = scroll + randf_range(520.0, 900.0)
+
+
+func _prop_rect(p: Dictionary) -> Rect2:
+	var sc := PROP_SCALE * float(p.info.get("scale", 1.0))
+	var sz: Vector2 = p.tex.get_size() * sc
+	return Rect2(Vector2(p.x - sz.x / 2, road_top() + 10 - sz.y), sz)
+
+
+func _tap_prop(pos: Vector2) -> bool:
+	for i in range(_props.size() - 1, -1, -1):
+		var p: Dictionary = _props[i]
+		if _prop_rect(p).grow(24).has_point(pos):
+			if t - p.hit_t < 0.4:
+				return true
+			p.hit_t = t
+			var r := _prop_rect(p)
+			_burst(p.info.get("burst", "stars"), r.get_center() - Vector2(0, r.size.y * 0.15))
+			biscuit.set_for("happy", t, 1.6)
+			var line: String = p.info.get("say", "")
+			if line != "" and not Game.is_speaking() and t - _said_t > 4.0:
+				Game.say(line)
+				_said_t = t
+			return true
+	return false
+
+
+func _draw_props() -> void:
+	for p in _props:
+		var r := _prop_rect(p)
+		var foot := Vector2(p.x, r.end.y)
+		var dt: float = t - p.hit_t
+		# Alive: a gentle sway while waiting.
+		var rot := sin(t * 2.2 + p.x * 0.01) * 0.03
+		var sc := Vector2.ONE
+		var off := Vector2.ZERO
+		var alpha := 1.0
+		if dt < 3.0:
+			match p.info.get("action", "hop"):
+				"hop":
+					off.y = Game.hops(dt, 70.0, 8.0, 2.2)
+					var st := sin(dt * 16.0) * 0.16 * exp(-dt * 2.5)
+					sc = Vector2(1.0 - st * 0.6, 1.0 + st)
+				"spin":
+					var k := clampf(dt / 0.8, 0.0, 1.0)
+					rot += TAU * (1.0 - pow(1.0 - k, 3.0))
+					off.y = -sin(k * PI) * 50.0
+					sc = Vector2.ONE * (1.0 + 0.25 * sin(k * PI))
+				"wiggle":
+					rot += sin(dt * 24.0) * 0.32 * exp(-dt * 2.6)
+				"grow":
+					sc = Vector2.ONE * (1.0 + 0.5 * sin(dt * 12.0) * exp(-dt * 3.2))
+				"fly":
+					if dt < 1.5:
+						off = Vector2(dt * 90.0, -dt * dt * 260.0)
+						alpha = 1.0 - dt / 1.5
+					elif dt < 2.4:
+						sc = Vector2.ONE * Game.spring(dt - 1.5)
+		var pivot := foot
+		if p.info.get("action", "") == "spin":
+			pivot = r.get_center()
+		draw_set_transform(pivot + off, rot, sc)
+		draw_texture_rect(p.tex, Rect2(r.position - pivot, r.size), false, Color(1, 1, 1, alpha))
+		draw_set_transform(Vector2.ZERO)
+
+
+# ------------------------------------------------------------------ little flying bits
+
+func _burst(kind: String, at: Vector2) -> void:
+	for i in 16:
+		var a := randf_range(-PI * 0.95, -PI * 0.05)
+		var v := Vector2(cos(a), sin(a)) * randf_range(140.0, 360.0)
+		_parts.append(_part(kind, at, v, randf_range(1.0, 1.7)))
+
+
+func _part(kind: String, p: Vector2, v: Vector2, life: float) -> Dictionary:
+	var cols := {"hearts": ["ff6b9a", "ff8fab", "e64980"], "stars": ["ffd43b", "fcc419", "ffe066"],
+		"snow": ["ffffff", "f1f8ff"], "notes": ["7950f2", "339af0", "f06595"],
+		"bubbles": ["a5d8ff", "d0ebff"], "leaves": ["f08c00", "e8590c", "74b816", "fab005"],
+		"sparkles": ["fff3bf", "ffffff", "ffd8a8"], "letters": ["ffffff"], "petals": ["ffc9de", "fcc2d7", "ffffff"]}
+	var c: Array = cols.get(kind, cols.stars)
+	return {"kind": kind, "p": p, "v": v, "r": randf() * TAU, "spin": randf_range(-4.0, 4.0),
+		"life": life, "age": 0.0, "c": Color(c[randi() % c.size()]), "size": randf_range(0.8, 1.3)}
+
+
+func _update_parts(delta: float) -> void:
+	for q in _parts:
+		q.age += delta
+		var g := 420.0
+		match q.kind:
+			"snow", "petals", "leaves":
+				g = 60.0
+				q.v.x += sin(q.age * 3.0 + q.r) * 30.0 * delta
+				q.v *= 1.0 - 1.5 * delta
+			"bubbles", "notes", "sparkles":
+				g = -80.0
+				q.v *= 1.0 - 1.8 * delta
+		q.v.y += g * delta
+		q.p += q.v * delta
+		q.r += q.spin * delta
+		# Weather drifts with the scenery as she drives.
+		if q.get("weather", false):
+			q.p.x -= speed * 0.6 * delta
+	_parts = _parts.filter(func(q): return q.age < q.life and q.p.y < size.y + 40)
+	# Weather: a few bits drifting down (or up) across the scene.
+	var w: String = _scene_now().get("weather", "")
+	if w != "" and t >= _weather_due:
+		var up := w in ["bubbles", "sparkles"]
+		var p := Vector2(randf_range(0, size.x + 200), size.y - 60 if up else -20.0)
+		var q := _part(w, p, Vector2(randf_range(-30, 10), -50.0 if up else 50.0), 9.0)
+		q["weather"] = true
+		q.size *= 0.8
+		_parts.append(q)
+		_weather_due = t + 0.22
+
+
+func _draw_parts() -> void:
+	for q in _parts:
+		var a := clampf((q.life - q.age) / 0.4, 0.0, 1.0)
+		var c: Color = q.c
+		c.a *= a
+		var s: float = 9.0 * q.size
+		draw_set_transform(q.p, q.r)
+		match q.kind:
+			"hearts":
+				draw_circle(Vector2(-s * 0.5, 0), s * 0.55, c)
+				draw_circle(Vector2(s * 0.5, 0), s * 0.55, c)
+				draw_colored_polygon(PackedVector2Array([Vector2(-s * 1.02, s * 0.15), Vector2(s * 1.02, s * 0.15), Vector2(0, s * 1.3)]), c)
+			"stars", "sparkles":
+				var pts := PackedVector2Array()
+				for i in 10:
+					var rr := s * (1.1 if i % 2 == 0 else 0.45)
+					var ang := i * PI / 5.0 - PI / 2.0
+					pts.append(Vector2(cos(ang), sin(ang)) * rr)
+				draw_colored_polygon(pts, c)
+			"snow":
+				draw_circle(Vector2.ZERO, s * 0.5, c)
+			"bubbles":
+				draw_arc(Vector2.ZERO, s * 0.8, 0, TAU, 20, c, 2.5, true)
+				draw_circle(Vector2(-s * 0.3, -s * 0.3), s * 0.18, Color(1, 1, 1, c.a))
+			"notes":
+				draw_circle(Vector2(0, s * 0.6), s * 0.45, c)
+				draw_line(Vector2(s * 0.4, s * 0.6), Vector2(s * 0.4, -s * 0.9), c, 3.0)
+				draw_line(Vector2(s * 0.4, -s * 0.9), Vector2(s * 1.0, -s * 0.5), c, 3.0)
+			"leaves", "petals":
+				draw_colored_polygon(PackedVector2Array([Vector2(-s, 0), Vector2(0, -s * 0.5), Vector2(s, 0), Vector2(0, s * 0.5)]), c)
+			"letters":
+				var r := Rect2(-s, -s * 0.65, s * 2, s * 1.3)
+				draw_rect(r, c)
+				draw_rect(r, Color(0.6, 0.6, 0.65, c.a), false, 1.5)
+				draw_polyline(PackedVector2Array([r.position, Vector2(0, 0), Vector2(r.end.x, r.position.y)]), Color(0.6, 0.6, 0.65, c.a), 1.5)
+			_:
+				draw_circle(Vector2.ZERO, s * 0.5, c)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _draw_car() -> void:

@@ -148,6 +148,44 @@ static func run(main: Control) -> void:
 	road._jolt(-170.0, -0.8)
 	await wait.call(0.12)
 	await shot.call("12_car_hop")
+	# Scenery: layers and a prop by the road; tap it.
+	road.autopilot = true
+	road.state = "drive"
+	road.fuel = 1.0
+	road.has_pump = false
+	road.has_goal = false
+	road._props.clear()
+	road._next_prop = road.scroll
+	await wait.call(1.2)
+	road.autopilot = false
+	road.speed = 0.0
+	await wait.call(0.8)
+	print("props on screen: ", road._props.size())
+	await shot.call("15_scenery_prop")
+	if not road._props.is_empty():
+		var pr: Dictionary = road._props[0]
+		var hit := road._prop_rect(pr).get_center()
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.pressed = true
+		tap.position = hit
+		road._gui_input(tap)
+		print("tapped prop: ", pr.info.file, " dragging? ", road._dragging)
+		await wait.call(0.35)
+		await shot.call("16_prop_tapped")
+	# A new scene driving in (a pink-sky copy stands in for a second scene).
+	road._scene_ids = ["snowy_woods", "snowy_woods"]
+	road.next_scene()
+	road._incoming.scene.sky = ["#ff9fc6", "#ffe3ef"]
+	road.autopilot = true
+	road.fuel = 1.0
+	await wait.call(1.6)
+	await shot.call("17_scene_driving_in")
+	await wait.call(3.5)
+	print("scene swapped: ", road._incoming == null)
+	road.autopilot = false
+	road.speed = 0.0
+
 	# Parked, waiting for her: the "Drag to drive!" hint. Then she drags.
 	road.autopilot = false
 	road.speed = 0.0

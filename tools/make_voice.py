@@ -26,6 +26,11 @@ def key(text):
 def all_lines():
     lines = json.load(open(os.path.join(ROOT, "data/lines.json")))
     weeks = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(ROOT, "weeks/*/week.json")))]
+    # What Biscuit says when Penny taps things along the road.
+    for p in sorted(glob.glob(os.path.join(ROOT, "assets/scenes/*/scene.json"))):
+        for prop in json.load(open(p)).get("props", []):
+            if prop.get("say"):
+                lines.setdefault("_scene_" + prop["say"], prop["say"])
     out = []
     for v in lines.values():
         for text in (v if isinstance(v, list) else [v]):
