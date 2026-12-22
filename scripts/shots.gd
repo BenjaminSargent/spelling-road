@@ -266,7 +266,9 @@ static func run(main: Control) -> void:
 	road.speed = 0.0
 	road.has_pump = false
 	var only := OS.get_environment("SCENE")
-	for id in Scenery.scene_ids():
+	if OS.get_environment("CAR") != "":
+		road._car = load(OS.get_environment("CAR"))
+	for id in (Scenery.scene_ids() if only == "" or only in Scenery.scene_ids() else [only]):
 		if only != "" and id != only:
 			continue
 		road.scenery.queue_free()
