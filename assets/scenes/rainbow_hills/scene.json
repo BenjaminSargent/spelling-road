@@ -1,0 +1,19 @@
+{
+  "name": "Rainbow Hills",
+  "sky": ["#7fd0ff", "#fde6ff"],
+  "weather": "sparkles",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 110, "height": 220},
+    {"ground": "#9ee66a", "height": 120},
+    {"file": "hills.png", "speed": 0.22, "bottom": 50, "height": 170},
+    {"file": "trees.png", "speed": 0.45, "bottom": 14, "height": 140},
+    {"file": "near.png", "speed": 0.85, "bottom": -6, "height": 50}
+  ],
+  "props": [
+    {"file": "unicorn.png", "action": "hop", "burst": "sparkles", "say": "A magical unicorn!"},
+    {"file": "potofgold.png", "action": "wiggle", "burst": "stars", "say": "A pot of gold!"},
+    {"file": "happycloud.png", "action": "fly", "burst": "bubbles", "say": "Hello, happy cloud!"},
+    {"file": "bunny.png", "action": "spin", "burst": "hearts", "say": "Spin, spin, little bunny!"}
+  ]
+}

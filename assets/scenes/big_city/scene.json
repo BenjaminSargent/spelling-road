@@ -1,0 +1,19 @@
+{
+  "name": "Big City",
+  "sky": ["#62bdf2", "#e3f5ff"],
+  "weather": "",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 120, "height": 180},
+    {"ground": "#8d909e", "height": 130},
+    {"file": "hills.png", "speed": 0.22, "bottom": 50, "height": 190},
+    {"file": "trees.png", "speed": 0.45, "bottom": 10, "height": 130},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 50}
+  ],
+  "props": [
+    {"file": "pigeon.png", "action": "fly", "burst": "notes", "say": "Coo coo! Fly, pigeon!"},
+    {"file": "hydrant.png", "action": "wiggle", "burst": "bubbles", "say": "Splash! A silly hydrant!"},
+    {"file": "balloons.png", "action": "grow", "burst": "stars", "say": "So many balloons!"},
+    {"file": "puppy.png", "action": "hop", "burst": "hearts", "say": "Woof! Hi, little puppy!"}
+  ]
+}

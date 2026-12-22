@@ -76,6 +76,23 @@ var _parts: Array = []    # little flying bits: {kind, p, v, r, spin, life, age,
 var _weather_due := 0.0
 var _said_t := -99.0
 
+# Stops: each pump is one of these (StopView.KINDS), in turn. Friends take turns too.
+const FRIENDS := [
+	{"file": "fox.png", "line": "stop_friend_fox"}, {"file": "bear.png", "line": "stop_friend_bear"},
+	{"file": "frog.png", "line": "stop_friend_frog"}, {"file": "owl.png", "line": "stop_friend_owl"}]
+const STOP_ART := {"icecream": "icecream.png", "friend": "friend_house.png", "carwash": "carwash.png",
+	"stickers": "stickers.png"}
+var stop_kind := "gas"
+var _stop_n := 0
+var _friend_n := 0
+var _stop_tex := {}
+# Rewards she carries along: balloons from friends, a shine from the car wash, an ice
+# cream cone, and stickers on the car (those are saved).
+var _balloons: Array = []    # colours
+var _shine_until := -1.0
+var _cone_until := -1.0
+var _cone_scoops := 0
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -83,6 +100,10 @@ func _ready() -> void:
 	_backdrop = _mirrored(_load_art("backdrop_" + scene, "backdrop_snow"))
 	_car = load("res://assets/art/car.png")
 	_pump_tex = load("res://assets/art/pump.png")
+	for k in STOP_ART:
+		_stop_tex[k] = load("res://assets/stops/" + STOP_ART[k])
+	for f in FRIENDS:
+		_stop_tex[f.file] = load("res://assets/stops/" + f.file)
 	_goal = _load_art("goal_" + scene, "goal_snow")
 	_scene_ids = Scenery.scene_ids()
 	if not _scene_ids.is_empty():
@@ -170,9 +191,19 @@ func start(how: String) -> void:
 	_still_t = 0.0
 	_hint_said_t = t
 	has_pump = false
+	_balloons.clear()
+	_shine_until = -1.0
+	_cone_until = -1.0
 	_props.clear()
 	_next_prop = scroll + 500.0
 	_pumps_here = 0
+	# Each trip, the scenes after the one on screen come in a new order.
+	if _scene_ids.size() > 2:
+		var cur: String = _scene_ids[_scene_i]
+		var rest := _scene_ids.filter(func(x): return x != cur)
+		rest.shuffle()
+		_scene_ids = [cur] + rest
+		_scene_i = 0
 	_jolt(-160.0, -0.6)
 	if mode == "warmup":
 		Game.say(Game.line("warmup_intro"))
@@ -278,7 +309,7 @@ func _process(delta: float) -> void:
 				pump_x = size.x + 80
 				has_pump = true
 				_pump_used = false
-				Game.say(Game.line("low_fuel"))
+				_choose_stop()
 				biscuit.set_for("think", t, 2.0)
 			# Close to the pump (or the goal)? The car pulls in by itself.
 			if has_pump and not _pump_used and pump_x - (car_x() + 230) < 70:
@@ -316,7 +347,8 @@ func _process(delta: float) -> void:
 				_pumps_here += 1
 				if _pumps_here >= SCENE_EVERY and not queue.is_empty():
 					next_scene()
-				Game.say(Game.line("vroom"))
+				if stop_kind == "gas":
+					Game.say(Game.line("vroom"))
 				_jolt(-120.0, -0.4)
 	scroll += speed * delta
 	if has_pump:
@@ -340,11 +372,17 @@ func _open_pump() -> void:
 		var warm_right: bool = Game.warmup_of(w).to_lower() == w.word.to_lower() and st.miss == 0
 		how = "recall" if (st.right > 0 and st.streak > 0) or warm_right else "learn"
 	_pump = Pump.make(w, how)
+	_pump.kind = stop_kind
+	if stop_kind == "friend":
+		_pump.friend = FRIENDS[_friend_n % FRIENDS.size()].file
+	elif stop_kind == "stickers":
+		_pump.sticker = Sticker.next_new()
 	_pump.finished.connect(_on_pump_done.bind(w))
 	add_child(_pump)
 
 
 func _on_pump_done(right: bool, attempt: String, w: Dictionary) -> void:
+	_reward(_pump)
 	_pump.queue_free()
 	_pump = null
 	var st := Game.word_state(w)
@@ -365,6 +403,38 @@ func _on_pump_done(right: bool, attempt: String, w: Dictionary) -> void:
 	Game.save()
 	biscuit.set_for("cheer" if right or mode != "trip" else "happy", t, 1.8)
 	state = "filling"
+
+
+## Picks the next stop and has Biscuit announce it.
+func _choose_stop() -> void:
+	stop_kind = StopView.KINDS[_stop_n % StopView.KINDS.size()]
+	_stop_n += 1
+	if stop_kind == "friend":
+		_friend_n += 1
+		Game.say(Game.line(FRIENDS[_friend_n % FRIENDS.size()].line))
+	else:
+		Game.say(Game.line("low_fuel" if stop_kind == "gas" else "stop_" + stop_kind))
+
+
+## What she takes away from a stop.
+func _reward(p: Pump) -> void:
+	match stop_kind:
+		"icecream":
+			_cone_scoops = clampi(p.stop._added.size(), 1, 6)
+			_cone_until = t + 40.0
+		"friend":
+			_balloons.append(Color(["ff6b9a", "74c0fc", "ffd43b", "8ce99a", "b197fc"][_balloons.size() % 5]))
+			if _balloons.size() > 3:
+				_balloons.pop_front()
+		"carwash":
+			_shine_until = t + 30.0
+		"stickers":
+			var have: Array = Game.data.get("stickers", [])
+			if not p.sticker in have:
+				have.append(p.sticker)
+			Game.data["stickers"] = have
+	if stop_kind != "gas":
+		Game.say(Game.line("done_" + stop_kind))
 
 
 func _arrive() -> void:
@@ -468,6 +538,9 @@ func reset() -> void:
 	_confetti.clear()
 	has_goal = false
 	has_pump = false
+	_balloons.clear()
+	_shine_until = -1.0
+	_cone_until = -1.0
 	speed = 0.0
 	state = "idle"
 	_props.clear()
@@ -497,9 +570,21 @@ func _draw() -> void:
 		var psz := _pump_tex.get_size() * PUMP_SCALE
 		var pdt := t - _pump_wobble_t
 		var sway := sin(pdt * 14.0) * 0.07 * exp(-pdt * 3.0) if pdt > 0.0 else 0.0
-		draw_set_transform(Vector2(pump_x, ground + 8), sway)
-		draw_texture_rect(_pump_tex, Rect2(Vector2(-psz.x / 2, -psz.y), psz), false)
-		draw_set_transform(Vector2.ZERO)
+		if stop_kind != "gas" and _stop_tex.has(stop_kind):
+			var tex: Texture2D = _stop_tex[stop_kind]
+			psz = tex.get_size() * 1.75
+			draw_set_transform(Vector2(pump_x + 30, ground + 14), sway * 0.6)
+			draw_texture_rect(tex, Rect2(Vector2(-psz.x / 2, -psz.y), psz), false)
+			draw_set_transform(Vector2.ZERO)
+			if stop_kind == "friend":
+				var ft: Texture2D = _stop_tex[FRIENDS[_friend_n % FRIENDS.size()].file]
+				var fsz := ft.get_size() * 1.3
+				var wave := Game.hops(fmod(t, 2.4), 10.0, 10.0, 4.0)
+				draw_texture_rect(ft, Rect2(Vector2(pump_x + 30 + psz.x * 0.42, ground + 18 - fsz.y + wave), fsz), false)
+		else:
+			draw_set_transform(Vector2(pump_x, ground + 8), sway)
+			draw_texture_rect(_pump_tex, Rect2(Vector2(-psz.x / 2, -psz.y), psz), false)
+			draw_set_transform(Vector2.ZERO)
 
 	_draw_car()
 	_draw_parts()
@@ -709,6 +794,7 @@ func _draw_car() -> void:
 	# A soft shadow that shrinks when the car hops.
 	var lift := clampf(-_body_y / 30.0, 0.0, 1.0)
 	var cx := car_x() + _nudge
+	_draw_balloons(Vector2(cx, road_y() + 4 + _body_y) + Vector2(-csz.x * 0.36, -csz.y * 0.62))
 	draw_set_transform(Vector2(cx, road_y() - 2), 0.0, Vector2(1.0 - lift * 0.25, 0.1))
 	draw_circle(Vector2.ZERO, csz.x * 0.42, Color(0, 0, 0, 0.12 - lift * 0.05))
 	# The car squashes when it lands and stretches when it hops, tipping around its wheels.
@@ -723,9 +809,22 @@ func _draw_car() -> void:
 	var m := biscuit.get_mood(t)
 	var ride := clampf(_rider_y - _body_y, -14.0, 14.0) + Biscuit.hop(m, t) * 0.6
 	Biscuit.draw(self, seat + Vector2(0, 52 + ride), 1.25, t, m, Game.is_speaking())
+	if t < _cone_until:
+		_draw_cone(seat + Vector2(40, -18 + ride))
 	var door_top := 0.47
 	var src := Rect2(0, _car.get_height() * door_top, _car.get_width(), _car.get_height() * (1.0 - door_top))
 	draw_texture_rect_region(_car, Rect2(pos + Vector2(0, csz.y * door_top), csz * Vector2(1, 1.0 - door_top)), src)
+	# Her stickers on the side of the car.
+	var have: Array = Game.data.get("stickers", [])
+	for i in have.size():
+		var sp := pos + csz * Vector2(0.3 + (i % 5) * 0.1, 0.62 + (i / 5) * 0.12)
+		Sticker.draw(self, have[i], sp, 9.0)
+	# Fresh from the car wash: twinkles all over.
+	if t < _shine_until:
+		for i in 7:
+			var tw := absf(sin(t * 3.0 + i * 1.7))
+			var sp := pos + csz * Vector2(fposmod(i * 0.37, 0.9) + 0.05, 0.35 + fposmod(i * 0.23, 0.45))
+			Sticker.draw(self, "star", sp, 3.0 + tw * 7.0, tw)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -780,3 +879,23 @@ func _draw_hud() -> void:
 		draw_circle(Vector2(dx, y), r, Game.GO if i < done else Color("adb5bd"))
 	var gx := p.end.x - 30
 	draw_texture_rect(_goal, Rect2(gx - 22, y - 24, 44, 44), false)
+
+
+## Balloons from friends, tied to the back of the car, bobbing in the wind.
+func _draw_balloons(tie: Vector2) -> void:
+	for i in _balloons.size():
+		var top := tie + Vector2(-30 - i * 26 - speed * 0.06, -110 - i * 18) + Vector2(sin(t * 2.0 + i) * 6.0, cos(t * 1.6 + i) * 4.0)
+		draw_line(tie, top + Vector2(0, 26), Color("868e96"), 2.0)
+		draw_set_transform(top, sin(t * 2.0 + i) * 0.1, Vector2(1.0, 1.15))
+		draw_circle(Vector2.ZERO, 24, _balloons[i])
+		draw_circle(Vector2(-8, -9), 6, Color(1, 1, 1, 0.55))
+		draw_set_transform(Vector2.ZERO)
+		draw_colored_polygon(PackedVector2Array([top + Vector2(-5, 30), top + Vector2(5, 30), top + Vector2(0, 24)]), _balloons[i])
+
+
+## The ice cream cone she got, held up beside Biscuit.
+func _draw_cone(at: Vector2) -> void:
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-11, 0), at + Vector2(11, 0), at + Vector2(0, 28)]), Color("e8a95a"))
+	for i in _cone_scoops:
+		var c := Color(StopView.SCOOPS[i % StopView.SCOOPS.size()])
+		draw_circle(at + Vector2(sin(t * 3.0 + i) * i * 0.5, -6 - i * 11), 12, c)

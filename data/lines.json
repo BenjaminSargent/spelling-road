@@ -17,12 +17,23 @@
   "great": [
     "Great spelling!",
     "You did it!",
-    "Fill her up!",
     "Wow, perfect!",
     "Super speller!",
-    "Ding ding! Full tank!"
+    "Yay, you got it!",
+    "Ding ding! You did it!"
   ],
   "warmup_intro": "Warm-up time! Spell each word the best you can. It's okay to make mistakes!",
   "warmup_done": "All done! Now we know which words to practice.",
-  "drag_hint": "Drag the car to drive! Pull it to the right."
+  "drag_hint": "Drag the car to drive! Pull it to the right.",
+  "stop_icecream": "Low on gas! Let's stop for ice cream. Every letter is a scoop!",
+  "stop_carwash": "Low on gas, and our car is muddy! Every letter scrubs off a spot.",
+  "stop_stickers": "Low on gas! Let's stop at the sticker shop. Every letter makes your sticker grow!",
+  "stop_friend_fox": "Low on gas! Let's visit Fern the fox. Every letter goes in the mail!",
+  "stop_friend_bear": "Low on gas! Let's visit Bo the bear. Every letter goes in the mail!",
+  "stop_friend_frog": "Low on gas! Let's visit Hopper the frog. Every letter goes in the mail!",
+  "stop_friend_owl": "Low on gas! Let's visit Olive the owl. Every letter goes in the mail!",
+  "done_icecream": "Yum! Thanks for the ice cream, and the gas!",
+  "done_friend": "A balloon for our car! Thanks, friend! And thanks for the gas!",
+  "done_carwash": "Sparkly clean! And a full tank too!",
+  "done_stickers": "A new sticker for our car! It's going right on the door!"
 }

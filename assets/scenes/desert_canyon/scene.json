@@ -1,0 +1,18 @@
+{
+  "name": "Desert Canyon",
+  "sky": ["#4fb6f0", "#fff0cf"],
+  "weather": "",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 6},
+    {"file": "far.png", "speed": 0.07, "bottom": 110, "height": 210},
+    {"ground": "#ce9d68", "height": 120},
+    {"file": "hills.png", "speed": 0.3, "bottom": -4, "height": 200},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 46}
+  ],
+  "props": [
+    {"file": "lizard.png", "action": "wiggle", "burst": "sparkles", "say": "Hello, little lizard!"},
+    {"file": "cactus.png", "action": "grow", "burst": "petals", "say": "A cactus with a flower!"},
+    {"file": "roadrunner.png", "action": "hop", "burst": "stars", "say": "Beep beep, roadrunner!"},
+    {"file": "tortoise.png", "action": "spin", "burst": "hearts", "say": "Slow and steady, tortoise!"}
+  ]
+}

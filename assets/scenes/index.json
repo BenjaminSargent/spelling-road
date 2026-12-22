@@ -1,1 +1,16 @@
-{"scenes": ["snowy_woods"]}
+{
+  "scenes": [
+    "snowy_woods",
+    "sunny_beach",
+    "farm_fields",
+    "autumn_forest",
+    "candy_land",
+    "big_city",
+    "desert_canyon",
+    "flower_meadow",
+    "jungle",
+    "camping_lake",
+    "rainbow_hills",
+    "starry_night"
+  ]
+}

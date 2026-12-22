@@ -1,0 +1,19 @@
+{
+  "name": "Flower Meadow",
+  "sky": ["#72c8f4", "#f3fbff"],
+  "weather": "petals",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 110, "height": 190},
+    {"ground": "#3c973b", "height": 120},
+    {"file": "hills.png", "speed": 0.22, "bottom": 50, "height": 130},
+    {"file": "trees.png", "speed": 0.45, "bottom": 16, "height": 150},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 56}
+  ],
+  "props": [
+    {"file": "butterfly.png", "action": "fly", "burst": "petals", "say": "Flutter by, butterfly!"},
+    {"file": "bee.png", "action": "wiggle", "burst": "notes", "say": "Buzz buzz, busy bee!"},
+    {"file": "sunflower.png", "action": "grow", "burst": "sparkles", "say": "Grow, sunflower, grow!"},
+    {"file": "ladybug.png", "action": "hop", "burst": "hearts", "say": "Hi, little ladybug!"}
+  ]
+}

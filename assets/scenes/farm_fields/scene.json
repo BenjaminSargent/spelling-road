@@ -1,0 +1,19 @@
+{
+  "name": "Farm Fields",
+  "sky": ["#6cc4f0", "#e8f8ff"],
+  "weather": "",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 120, "height": 160},
+    {"ground": "#4f9a42", "height": 130},
+    {"file": "hills.png", "speed": 0.22, "bottom": 60, "height": 150},
+    {"file": "trees.png", "speed": 0.45, "bottom": 12, "height": 140},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 64}
+  ],
+  "props": [
+    {"file": "cow.png", "action": "hop", "burst": "notes", "say": "Moo! Hello, Miss Cow!"},
+    {"file": "pig.png", "action": "wiggle", "burst": "hearts", "say": "Oink oink, little piggy!"},
+    {"file": "scarecrow.png", "action": "spin", "burst": "leaves", "say": "A spinning scarecrow!"},
+    {"file": "chick.png", "action": "grow", "burst": "stars", "say": "Peep peep, baby chick!"}
+  ]
+}

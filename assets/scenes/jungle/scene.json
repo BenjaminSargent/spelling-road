@@ -1,0 +1,19 @@
+{
+  "name": "Jungle",
+  "sky": ["#5cc6e8", "#e6fbf2"],
+  "weather": "",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 110, "height": 190},
+    {"ground": "#4e9141", "height": 120},
+    {"file": "hills.png", "speed": 0.22, "bottom": 56, "height": 190},
+    {"file": "trees.png", "speed": 0.45, "bottom": 10, "height": 200},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 66}
+  ],
+  "props": [
+    {"file": "parrot.png", "action": "fly", "burst": "notes", "say": "Hello, pretty parrot!"},
+    {"file": "monkey.png", "action": "hop", "burst": "stars", "say": "Ooh ooh, silly monkey!"},
+    {"file": "frog.png", "action": "hop", "burst": "bubbles", "say": "Ribbit! Jump, froggy!"},
+    {"file": "elephant.png", "action": "grow", "burst": "hearts", "say": "A happy baby elephant!"}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Sunny Beach",
+  "sky": ["#5cc8f5", "#d9f6ff"],
+  "weather": "bubbles",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 130, "height": 150},
+    {"ground": "#f8d17d", "height": 140},
+    {"file": "hills.png", "speed": 0.22, "bottom": 60, "height": 200},
+    {"file": "trees.png", "speed": 0.45, "bottom": -4, "height": 210},
+    {"file": "near.png", "speed": 0.85, "bottom": -4, "height": 56}
+  ],
+  "props": [
+    {"file": "crab.png", "action": "wiggle", "burst": "bubbles", "say": "Hello, Mister Crab!"},
+    {"file": "seagull.png", "action": "fly", "burst": "notes", "say": "Fly high, seagull!"},
+    {"file": "sandcastle.png", "action": "grow", "burst": "stars", "say": "What a tall sandcastle!"},
+    {"file": "beachball.png", "action": "hop", "burst": "bubbles", "say": "Boing! Bouncy beach ball!"}
+  ]
+}

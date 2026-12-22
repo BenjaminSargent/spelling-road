@@ -38,6 +38,10 @@ var typed_view: WordView
 var _selected := -1
 var _cards: Array = []
 var _wrong_taps := 0
+var kind := "gas"          # which stop this is (see StopView)
+var friend := ""           # friend stops: the friend's picture
+var sticker := "star"      # sticker stops: the sticker she's making
+var stop: StopView
 
 
 static func make(word: Dictionary, how: String) -> Pump:
@@ -55,6 +59,8 @@ func _ready() -> void:
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_theme_constant_override("separation", 18)
 	add_child(content)
+	stop = StopView.make(kind, _target().length(), friend, sticker)
+	add_child(stop)
 	resized.connect(_layout)
 	_layout()
 	pivot_offset = size / 2.0
@@ -79,8 +85,11 @@ func _panel_rect() -> Rect2:
 
 func _layout() -> void:
 	var r := _panel_rect()
-	content.position = r.position + Vector2(190, 20)
-	content.size = r.size - Vector2(210, 40)
+	content.position = r.position + Vector2(230, 20)
+	content.size = r.size - Vector2(250, 40)
+	if stop:
+		stop.position = r.position + Vector2(16, 16)
+		stop.size = Vector2(210, r.size.y - 250)
 
 
 func _process(delta: float) -> void:
@@ -91,9 +100,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.15, 0.25, 0.35))
 	var r := _panel_rect()
-	draw_style_box(Game.style(Game.PAGE, 36, 6, Color("8fd3f4"), 10), r)
+	draw_style_box(Game.style(Game.PAGE, 36, 6, Color(StopView.COLORS.get(kind, "8fd3f4")), 10), r)
 	var m := biscuit.get_mood(t)
-	Biscuit.draw(self, Vector2(r.position.x + 105, r.end.y - 20 + Biscuit.hop(m, t)), 1.6, t, m, Game.is_speaking())
+	Biscuit.draw(self, Vector2(r.position.x + 120, r.end.y - 20 + Biscuit.hop(m, t)), 1.6, t, m, Game.is_speaking())
 
 
 func _clear() -> void:
@@ -329,6 +338,7 @@ func _learn() -> void:
 func _spell() -> void:
 	phase = "spell"
 	_clear()
+	stop.reset()
 	placed.clear()
 	tiles.clear()
 	var top := _row(18)
@@ -408,6 +418,7 @@ func _on_tile(b: Button) -> void:
 	b.self_modulate.a = 0.0  # (not modulate: a pop-in may still be tweening that)
 	b.disabled = true
 	slots.letters = placed.map(func(x): return x.get_meta("letter"))
+	stop.add(ch)
 	if placed.size() == _target().length():
 		_check(_with_spaces("".join(slots.letters)))
 
@@ -419,6 +430,7 @@ func _undo() -> void:
 	b.self_modulate.a = 1.0
 	b.disabled = false
 	slots.letters = placed.map(func(x): return x.get_meta("letter"))
+	stop.remove()
 
 
 # ------------------------------------------------------------------ type (tests)
@@ -426,6 +438,7 @@ func _undo() -> void:
 func _type() -> void:
 	phase = "type"
 	_clear()
+	stop.reset()
 	typed = ""
 	var top := _row(18)
 	content.add_child(top)
@@ -471,12 +484,16 @@ func _on_key(ch: String) -> void:
 	if phase != "type" or typed.length() >= 20 or (ch == " " and (typed == "" or typed.ends_with(" "))):
 		return
 	typed += ch
+	if ch != " ":
+		stop.add(ch)
 	_typed_changed()
 	typed_view.pop_last()
 
 
 func _on_back() -> void:
 	if phase == "type" and typed != "":
+		if not typed.ends_with(" "):
+			stop.remove()
 		typed = typed.substr(0, typed.length() - 1)
 		_typed_changed()
 
@@ -492,6 +509,8 @@ func _on_done() -> void:
 	if phase != "type" or typed == "":
 		return
 	phase = "check"
+	stop.finish()
+	await get_tree().create_timer(1.2).timeout
 	finished.emit(typed.to_lower() == w.word.to_lower(), typed)
 
 
@@ -502,6 +521,7 @@ func _check(attempt: String) -> void:
 	await get_tree().create_timer(0.35).timeout
 	if attempt == w.word:
 		slots.good = true
+		stop.finish()
 		biscuit.set_for("cheer", t, 2.0)
 		Game.say(Game.line("great"))
 		await get_tree().create_timer(1.6).timeout

@@ -1,0 +1,58 @@
+{
+  "name": "Starry Night",
+  "sky": [
+    "#06457f",
+    "#0a5aa0"
+  ],
+  "weather": "sparkles",
+  "layers": [
+    {
+      "file": "far.png",
+      "speed": 0.05,
+      "bottom": 100,
+      "height": 430
+    },
+    {
+      "ground": "#0b2a4a",
+      "height": 130
+    },
+    {
+      "file": "trees.png",
+      "speed": 0.4,
+      "bottom": 10,
+      "height": 190
+    },
+    {
+      "file": "near.png",
+      "speed": 0.85,
+      "bottom": -6,
+      "height": 60
+    }
+  ],
+  "props": [
+    {
+      "file": "moon.png",
+      "action": "grow",
+      "burst": "sparkles",
+      "say": "Good night, Mister Moon!"
+    },
+    {
+      "file": "star.png",
+      "action": "spin",
+      "burst": "stars",
+      "say": "Twinkle, twinkle, little star!"
+    },
+    {
+      "file": "raccoon.png",
+      "action": "hop",
+      "burst": "hearts",
+      "say": "Hi, sleepy raccoon!"
+    },
+    {
+      "file": "firefly.png",
+      "action": "fly",
+      "burst": "sparkles",
+      "say": "Glow, little firefly, glow!"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Camping Lake",
+  "sky": ["#6cc6f4", "#eaf8ff"],
+  "weather": "",
+  "layers": [
+    {"clouds": "#ffffff", "speed": 0.03, "drift": 8},
+    {"file": "far.png", "speed": 0.07, "bottom": 110, "height": 200},
+    {"ground": "#7ce071", "height": 120},
+    {"file": "hills.png", "speed": 0.22, "bottom": 50, "height": 170},
+    {"file": "trees.png", "speed": 0.45, "bottom": 14, "height": 160},
+    {"file": "near.png", "speed": 0.85, "bottom": -6, "height": 70}
+  ],
+  "props": [
+    {"file": "bear.png", "action": "wiggle", "burst": "hearts", "say": "Hi there, teddy bear!"},
+    {"file": "duck.png", "action": "hop", "burst": "bubbles", "say": "Quack quack, little duck!"},
+    {"file": "marshmallow.png", "action": "grow", "burst": "sparkles", "say": "Yummy toasty marshmallow!"},
+    {"file": "firefly.png", "action": "fly", "burst": "stars", "say": "Glow, little firefly!"}
+  ]
+}

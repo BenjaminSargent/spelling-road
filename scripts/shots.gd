@@ -186,6 +186,54 @@ static func run(main: Control) -> void:
 	road.autopilot = false
 	road.speed = 0.0
 
+	# Each kind of stop: the building by the road, the mini game half built, then the reward.
+	var sw: Dictionary = {}
+	for x in Game.words():
+		if x.word == "snowman":
+			sw = x
+	Game.word_state(sw).pick = 0
+	if road._pump:
+		road._pump.queue_free()
+		road._pump = null
+	for kind in ["icecream", "friend", "carwash", "stickers"]:
+		road.state = "pump"
+		road.speed = 0.0
+		road.stop_kind = kind
+		road.has_pump = true
+		road._pump_used = true
+		road.pump_x = road.car_x() + 230
+		await wait.call(0.3)
+		await shot.call("18_stop_%s_road" % kind)
+		var sp := Pump.make(sw, "recall")
+		sp.kind = kind
+		sp.friend = "bear.png"
+		sp.sticker = Sticker.next_new()
+		road.add_child(sp)
+		road._pump = sp
+		await wait.call(1.2)
+		for i in 5:
+			for b in sp.tiles:
+				if not b.disabled and b.get_meta("letter") == sp._target()[sp.placed.size()]:
+					sp._on_tile(b)
+					break
+		await wait.call(0.5)
+		await shot.call("19_stop_%s_game" % kind)
+		for i in 7:
+			for b in sp.tiles:
+				if not b.disabled and sp.placed.size() < sp._target().length() and b.get_meta("letter") == sp._target()[sp.placed.size()]:
+					sp._on_tile(b)
+					break
+		await wait.call(0.9)
+		await shot.call("19_stop_%s_done" % kind)
+		road._on_pump_done(true, "snowman", sw)
+		road.state = "pump"
+		await wait.call(0.3)
+	road.has_pump = false
+	road.state = "drive"
+	await wait.call(0.5)
+	print("stickers: ", Game.data.get("stickers", []), " balloons: ", road._balloons.size())
+	await shot.call("20_rewards_on_car")
+
 	# Parked, waiting for her: the "Drag to drive!" hint. Then she drags.
 	road.autopilot = false
 	road.speed = 0.0
@@ -212,4 +260,26 @@ static func run(main: Control) -> void:
 	var f1 := road.fuel
 	await wait.call(1.0)
 	print("let go: speed ", int(road.speed), " fuel used while parked ", snappedf(f1 - road.fuel, 0.001))
+
+	# A tour of every scene, with two of its characters by the road.
+	road.state = "drive"
+	road.speed = 0.0
+	road.has_pump = false
+	var only := OS.get_environment("SCENE")
+	for id in Scenery.scene_ids():
+		if only != "" and id != only:
+			continue
+		road.scenery.queue_free()
+		road.scenery = Scenery.make(road, id)
+		road.add_child(road.scenery)
+		road.move_child(road.scenery, 0)
+		road._props.clear()
+		var props: Array = road.scenery.scene.get("props", [])
+		for k in mini(2, props.size()):
+			var tex := Scenery.texture(id, props[k].file)
+			print("scene ", id, " prop ", props[k].file, " loaded ", tex != null)
+			if tex:
+				road._props.append({"tex": tex, "info": props[k], "x": 560.0 + k * 300.0, "hit_t": -99.0})
+		await wait.call(0.5)
+		await shot.call("30_scene_" + id)
 	tree.quit()
