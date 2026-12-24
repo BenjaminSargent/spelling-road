@@ -6,6 +6,7 @@ extends Control
 
 var road: Road
 var title: Control
+var wavy: WavyTitle
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _show_title() -> void:
 	title = Control.new()
 	add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE   # taps reach the road behind it
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", Game.style(Color(1, 0.98, 0.92, 0.95), 34, 5, Color("8fd3f4"), 10))
 	title.add_child(box)
@@ -36,6 +38,7 @@ func _show_title() -> void:
 	name.text = "Biscuit's Road Trip"
 	name.custom_minimum_size = Vector2(620, 84)
 	v.add_child(name)
+	wavy = name
 	var sub := Label.new()
 	sub.text = "Spell the words to fill up the tank!"
 	sub.add_theme_font_size_override("font_size", 28)
@@ -116,10 +119,28 @@ static func center_top(c: Control, top: float) -> void:
 	c.offset_top = top
 
 
-## The title, its letters bobbing in a slow wave.
+## The title, its letters bobbing in a slow wave. Tap a letter and it jumps.
 class WavyTitle extends Control:
 	var text := ""
 	var t := 0.0
+	var hit := {}   # letter index: when she tapped it
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			var i := letter_at(e.position.x)
+			if i >= 0:
+				hit[i] = t
+			accept_event()
+
+	func letter_at(px: float) -> int:
+		var font := get_theme_default_font()
+		var x := (size.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x) / 2.0
+		for i in text.length():
+			var w := font.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
+			if px >= x and px < x + w:
+				return i
+			x += w
+		return -1
 
 	func _process(d: float) -> void:
 		t += d
@@ -133,5 +154,10 @@ class WavyTitle extends Control:
 		for i in text.length():
 			var ch := text[i]
 			var y := size.y * 0.72 + sin(t * 3.0 - i * 0.45) * 5.0
-			draw_string(font, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d6336c"))
+			var col := Color("d6336c")
+			var dt: float = t - hit.get(i, -9.0)
+			if dt < 1.5:
+				y += Game.hops(dt, 42.0, 8.0, 2.5)
+				col = Color.from_hsv(fmod(i * 0.13 + dt * 0.5, 1.0), 0.75, 0.9).lerp(col, dt / 1.5)
+			draw_string(font, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 			x += font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

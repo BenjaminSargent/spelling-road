@@ -68,6 +68,39 @@ static func run(main: Control) -> void:
 	main._show_title()
 	await wait.call(0.6)
 	await shot.call("05_title_after")
+	# Home screen taps, sent through the real window so anything in the way is caught.
+	var win := main.get_viewport()
+	var poke := func(at: Vector2) -> void:
+		for down_now in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = down_now
+			ev.position = win.get_final_transform() * at
+			ev.global_position = ev.position
+			Input.parse_input_event(ev)
+			await tree.process_frame
+	var bad := 0
+	for hp in road._props:
+		await poke.call(road._prop_rect(hp).get_center())
+		if hp.hit_t < 0.0:
+			bad += 1
+	var beep0 := road._beep_t
+	await poke.call(Vector2(road.car_x(), road.road_y() - 60))
+	if road._beep_t == beep0:
+		bad += 1
+	var bits := road._parts.size()
+	await poke.call(Vector2(80, 200))
+	if road._parts.size() < bits + 10:
+		bad += 1
+	var wavy: Control = main.wavy
+	await poke.call(wavy.global_position + Vector2(wavy.size.x * 0.42, wavy.size.y * 0.5))
+	if wavy.hit.is_empty():
+		bad += 1
+	print("home taps: ", road._props.size(), " characters, failed ", bad)
+	if bad > 0 or road._props.is_empty():
+		push_error("home screen taps failed")
+	await wait.call(0.12)
+	await shot.call("05b_home_tapped")
 	main._start("trip")
 	while road.state != "pump" or road._pump == null:
 		await tree.process_frame

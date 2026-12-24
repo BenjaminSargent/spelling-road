@@ -58,6 +58,7 @@ var _grab_x := 0.0
 # moves. So a thing behind the car never gets in the way of dragging.
 const TAP_SLOP := 20.0
 var _touched := {}
+var _beep_t := -9.0
 var _touch_at := Vector2.ZERO
 var _finger_x := 0.0
 var _nudge := 0.0
@@ -200,7 +201,6 @@ func start(how: String) -> void:
 	_balloons.clear()
 	_shine_until = -1.0
 	_cone_until = -1.0
-	_props.clear()
 	_next_prop = scroll + 500.0
 	_pumps_here = 0
 	# Each trip, the scenes after the one on screen come in a new order.
@@ -235,6 +235,10 @@ func _gui_input(e: InputEvent) -> void:
 		_touched = _prop_at(e.position)
 		_touch_at = e.position
 		if not _touched.is_empty():
+			accept_event()
+			return
+		if state == "idle":
+			_tap_home(e.position)
 			accept_event()
 			return
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not _touched.is_empty():
@@ -635,7 +639,44 @@ func _draw_road() -> void:
 const PROP_SCALE := 1.45
 
 
+## On the home screen the scene's characters stand in a row beside the car. They stay put
+## when a trip starts, so she drives past them.
+func _place_home_props() -> void:
+	var info: Array = _scene_now().get("props", [])
+	var from := car_x() + _car.get_width() * CAR_SCALE * 0.5 + 20.0
+	var n := clampi(int((size.x - from) / 145.0), 0, info.size())
+	if _props.is_empty():
+		var sid: String = _incoming.id if _incoming else scenery.id if scenery else ""
+		for i in n:
+			var tex := Scenery.texture(sid, info[i].file)
+			if tex:
+				_props.append({"tex": tex, "info": info[i], "x": 0.0, "hit_t": -99.0})
+	for i in _props.size():
+		_props[i].x = from + (size.x - from) * (i + 0.5) / _props.size()
+
+
+## Home screen: the car beeps and hops; anywhere else, a little burst at her finger.
+func _tap_home(pos: Vector2) -> void:
+	var csz := _car.get_size() * CAR_SCALE
+	var car := Rect2(Vector2(car_x() - csz.x / 2, road_y() - csz.y - 40), csz + Vector2(0, 40))
+	if not car.has_point(pos):
+		_burst(_scene_now().get("weather", "stars"), pos)
+		return
+	if t - _beep_t < 0.4:
+		return
+	_beep_t = t
+	_jolt(-260.0, -0.8)
+	_burst("notes", Vector2(car.get_center().x, car.position.y + 30))
+	biscuit.set_for("cheer", t, 1.6)
+	if not Game.is_speaking() and t - _said_t > 1.5:
+		Game.say(Game.line("tap_car"))
+		_said_t = t
+
+
 func _update_props(delta: float) -> void:
+	if state == "idle":
+		_place_home_props()
+		return
 	for p in _props:
 		p.x -= speed * delta
 	_props = _props.filter(func(p): return p.x > -200)
