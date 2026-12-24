@@ -54,6 +54,11 @@ var _shown_done := 0
 # Dragging: where her finger went down, where it is now, and the car's nudge toward it.
 var _dragging := false
 var _grab_x := 0.0
+# A touch that landed on a roadside thing: a tap if her finger stays put, a drive if it
+# moves. So a thing behind the car never gets in the way of dragging.
+const TAP_SLOP := 20.0
+var _touched := {}
+var _touch_at := Vector2.ZERO
 var _finger_x := 0.0
 var _nudge := 0.0
 var _still_t := 0.0       # seconds parked while she could be driving (for the hint)
@@ -188,6 +193,7 @@ func start(how: String) -> void:
 	speed = 0.0
 	state = "drive"
 	_dragging = false
+	_touched = {}
 	_still_t = 0.0
 	_hint_said_t = t
 	has_pump = false
@@ -225,9 +231,24 @@ func road_y() -> float:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _tap_prop(e.position):
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		_touched = _prop_at(e.position)
+		_touch_at = e.position
+		if not _touched.is_empty():
+			accept_event()
+			return
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not _touched.is_empty():
+		_tap_prop(_touched)
+		_touched = {}
 		accept_event()
 		return
+	elif e is InputEventMouseMotion and not _touched.is_empty():
+		if e.position.distance_to(_touch_at) < TAP_SLOP:
+			return
+		# Her finger is moving: she wants to drive.
+		_touched = {}
+		_dragging = state == "drive"
+		_grab_x = _touch_at.x
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if not e.pressed and _dragging and state == "drive":
 			# A flick to the right launches the car, and it coasts.
@@ -642,22 +663,25 @@ func _prop_rect(p: Dictionary) -> Rect2:
 	return Rect2(Vector2(p.x - sz.x / 2, road_top() + 10 - sz.y), sz)
 
 
-func _tap_prop(pos: Vector2) -> bool:
+## The roadside thing under her finger, or {} if there is none.
+func _prop_at(pos: Vector2) -> Dictionary:
 	for i in range(_props.size() - 1, -1, -1):
-		var p: Dictionary = _props[i]
-		if _prop_rect(p).grow(24).has_point(pos):
-			if t - p.hit_t < 0.4:
-				return true
-			p.hit_t = t
-			var r := _prop_rect(p)
-			_burst(p.info.get("burst", "stars"), r.get_center() - Vector2(0, r.size.y * 0.15))
-			biscuit.set_for("happy", t, 1.6)
-			var line: String = p.info.get("say", "")
-			if line != "" and not Game.is_speaking() and t - _said_t > 4.0:
-				Game.say(line)
-				_said_t = t
-			return true
-	return false
+		if _prop_rect(_props[i]).grow(24).has_point(pos):
+			return _props[i]
+	return {}
+
+
+func _tap_prop(p: Dictionary) -> void:
+	if t - p.hit_t < 0.4:
+		return
+	p.hit_t = t
+	var r := _prop_rect(p)
+	_burst(p.info.get("burst", "stars"), r.get_center() - Vector2(0, r.size.y * 0.15))
+	biscuit.set_for("happy", t, 1.6)
+	var line: String = p.info.get("say", "")
+	if line != "" and not Game.is_speaking() and t - _said_t > 4.0:
+		Game.say(line)
+		_said_t = t
 
 
 func _draw_props() -> void:

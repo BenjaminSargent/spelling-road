@@ -170,9 +170,30 @@ static func run(main: Control) -> void:
 		tap.pressed = true
 		tap.position = hit
 		road._gui_input(tap)
-		print("tapped prop: ", pr.info.file, " dragging? ", road._dragging)
+		var lift := tap.duplicate()
+		lift.pressed = false
+		road._gui_input(lift)
+		print("tapped prop: ", pr.info.file, " hit? ", road.t - pr.hit_t < 0.1, " dragging? ", road._dragging)
 		await wait.call(0.35)
 		await shot.call("16_prop_tapped")
+		# The same thing right behind the car: dragging must drive, not tap it.
+		pr.x = road.car_x()
+		pr.hit_t = -99.0
+		var on_car := tap.duplicate()
+		on_car.position = road._prop_rect(pr).get_center()
+		road._gui_input(on_car)
+		var pull := InputEventMouseMotion.new()
+		pull.position = on_car.position + Vector2(130, 0)
+		road._gui_input(pull)
+		await wait.call(0.4)
+		var went := road.speed
+		var let_go := on_car.duplicate()
+		let_go.pressed = false
+		road._gui_input(let_go)
+		print("drag over prop: speed ", int(went), " tapped? ", pr.hit_t > 0.0, " still dragging? ", road._dragging)
+		if went < 50.0 or pr.hit_t > 0.0 or road._dragging:
+			push_error("dragging the car over a prop failed")
+		road.speed = 0.0
 	# A new scene driving in (a pink-sky copy stands in for a second scene).
 	road._scene_ids = ["snowy_woods", "snowy_woods"]
 	road.next_scene()
