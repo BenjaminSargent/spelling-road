@@ -4,6 +4,8 @@ extends Control
 ## "Practice test" runs the words as a test. With more than one week, the week button
 ## switches between them.
 
+const PocketSplash := preload("res://scripts/pocket_splash.gd")
+
 var road: Road
 var title: Control
 var wavy: WavyTitle
@@ -14,6 +16,7 @@ func _ready() -> void:
 	road = Road.new()
 	add_child(road)
 	road.home.connect(_show_title)
+	await PocketSplash.play(self)
 	_show_title()
 	if "--shots" in OS.get_cmdline_user_args():
 		Shots.run(self)
